@@ -2541,6 +2541,45 @@ const isActiveLeg = x => !!x && (x.cat === 'A' || ACTIVE_LEG.has(x.name));
 // 과거가 없는 선수(유망주로 태어난 레전드): 시대·명언·역사 기록을 말하지 않는다
 const PAST = n => !!LEGEND_BY[n] && !isActiveLeg(LEGEND_BY[n]);
 
+// ===== 선수 능력 평가표 =====
+// [오프닝, 전술, 전략, 엔딩, 멘탈, 신체, 성장] — 각자 전성기, 현대에 태어나 어려서부터 현대식으로 배웠다는 기준의 분야별 평가.
+// 레이팅은 이 평가(능력치)에서 계산된다(능력치 → 레이팅). 기풍 프로필(LEG_PROF, STYLE_PROF)이 분야 안에서 강약을 더한다.
+// 표에 없는 현역 선수는 개별 정보가 부족해 기록 수준과 기풍으로 평가한다.
+const EVAL = {
+  '빌헬름 슈타이니츠': [82, 84, 90, 86, 86, 76, 86], '에마누엘 라스커': [80, 88, 90, 89, 95, 84, 85], '호세 라울 카파블랑카': [82, 90, 93, 96, 88, 85, 84],
+  '알렉산드르 알레힌': [90, 95, 88, 85, 90, 82, 90], '막스 에이버': [83, 89, 84, 82, 78, 80, 82], '미하일 보트비닉': [93, 88, 92, 88, 90, 84, 92],
+  '바실리 스미슬로프': [84, 86, 92, 95, 88, 86, 85], '미하일 탈': [89, 102, 85, 87, 92, 74, 86], '티그란 페트로시안': [84, 86, 95, 88, 90, 84, 85],
+  '보리스 스파스키': [86, 90, 89, 87, 85, 82, 86], '바비 피셔': [96, 94, 93, 93, 92, 90, 93], '아나톨리 카르포프': [88, 88, 96, 93, 92, 86, 88],
+  '가리 카스파로프': [99, 96, 91, 88, 94, 92, 94], '블라디미르 크람니크': [96, 86, 94, 92, 86, 82, 90], '비스와나탄 아난드': [95, 93, 88, 86, 88, 84, 90],
+  '매그너스 칼슨': [88, 92, 96, 99, 96, 92, 95], '딩 리런': [92, 89, 92, 90, 80, 82, 90], '구케시 도마라주': [92, 91, 88, 86, 93, 90, 92],
+  '알렉산드르 할리프만': [86, 84, 86, 85, 82, 80, 84], '루슬란 포노마료프': [87, 86, 89, 86, 82, 82, 86], '루스탐 카심잔노프': [88, 85, 86, 85, 83, 80, 84], '베셀린 토팔로프': [92, 94, 86, 85, 88, 84, 88],
+  '폴 모피': [80, 92, 84, 82, 86, 80, 88], '아돌프 안데르센': [76, 92, 78, 78, 84, 78, 80], '요하네스 주커토르트': [80, 90, 84, 82, 80, 74, 82], '미하일 치고린': [80, 88, 80, 80, 82, 76, 80],
+  '지그베르트 타라시': [86, 84, 86, 85, 84, 80, 85], '해리 필즈버리': [84, 92, 88, 86, 90, 78, 88], '카를 슐레히터': [82, 82, 88, 86, 82, 80, 82], '아키바 루빈스타인': [86, 84, 90, 95, 78, 78, 86],
+  '프랭크 마셜': [86, 92, 82, 82, 86, 82, 82], '아론 님조비치': [86, 84, 89, 85, 82, 78, 88], '리하르트 레티': [86, 84, 86, 84, 80, 74, 86], '게자 마로치': [80, 80, 88, 84, 82, 78, 80],
+  '파울 케레스': [88, 90, 88, 87, 84, 86, 86], '다비드 브론슈테인': [88, 92, 86, 84, 84, 82, 90], '새뮤얼 레셰프스키': [80, 90, 89, 86, 88, 84, 84], '루벤 파인': [87, 88, 88, 88, 84, 82, 88],
+  '에핌 겔레르': [92, 90, 86, 84, 84, 82, 86], '이사크 볼레슬랍스키': [92, 86, 86, 84, 82, 80, 88], '미겔 나이도르프': [88, 88, 85, 84, 86, 86, 84], '빅토르 코르치노이': [88, 88, 90, 88, 94, 92, 88],
+  '벤트 라르센': [88, 92, 87, 86, 88, 84, 86], '라요시 포르티시': [90, 84, 89, 86, 84, 86, 86], '얀 팀만': [88, 87, 88, 87, 84, 84, 86], '레프 폴루가옙스키': [94, 90, 86, 84, 84, 82, 88],
+  '바실 이반추크': [94, 92, 87, 85, 78, 82, 92], '보리스 겔판드': [93, 86, 89, 87, 86, 84, 88], '페테르 레코': [93, 84, 89, 88, 82, 82, 86], '가타 캄스키': [84, 87, 89, 88, 90, 88, 84],
+  '피터 스비들러': [90, 88, 87, 87, 82, 82, 88], '마이클 애덤스': [86, 86, 89, 90, 86, 84, 86], '알렉세이 시로프': [90, 94, 82, 82, 84, 82, 86], '알렉산드르 모로제비치': [86, 94, 86, 84, 82, 80, 90],
+  '나이절 쇼트': [86, 88, 86, 85, 86, 82, 84], '세르게이 카랴킨': [92, 86, 90, 88, 90, 86, 86],
+  '유디트 폴가르': [90, 95, 85, 84, 90, 86, 90], '허우이판': [86, 84, 86, 84, 82, 82, 90], '코네루 험피': [82, 82, 84, 82, 84, 84, 84], '쥐원쥔': [82, 82, 82, 81, 84, 82, 84],
+  '셰쥔': [82, 84, 80, 80, 84, 82, 84], '마이아 치부르다니제': [84, 88, 85, 84, 84, 82, 84], '노나 가프린다슈빌리': [82, 88, 82, 82, 86, 82, 82], '베라 멘치크': [70, 70, 74, 72, 78, 76, 76],
+  '류드밀라 루덴코': [72, 74, 76, 74, 80, 76, 78], '옐리자베타 비코바': [72, 73, 75, 74, 80, 76, 78], '올가 룹초바': [72, 76, 76, 74, 80, 76, 78], '수전 폴가르': [84, 82, 84, 82, 84, 82, 86],
+  '주천': [79, 81, 80, 79, 80, 80, 82], '안토아네타 스테파노바': [80, 82, 80, 80, 82, 80, 82], '쉬위화': [78, 80, 78, 78, 80, 78, 80], '알렉산드라 코스테니우크': [81, 82, 80, 79, 82, 80, 82],
+  '안나 우셰니나': [78, 80, 78, 78, 80, 78, 80], '마리야 무지추크': [81, 81, 80, 80, 82, 80, 82], '탄중이': [80, 81, 80, 80, 84, 80, 82], '안나 무지추크': [82, 82, 82, 82, 82, 80, 84],
+  '알렉산드라 고랴치키나': [82, 81, 83, 82, 82, 82, 86], '레이팅제': [81, 83, 80, 79, 82, 80, 84], '자오쉐': [80, 82, 80, 80, 80, 78, 82],
+  '파비아노 카루아나': [97, 90, 90, 88, 84, 86, 90], '레본 아로니안': [92, 90, 89, 86, 82, 80, 90], '샤흐리야르 맘마디야로프': [92, 94, 88, 86, 84, 82, 86], '웨슬리 소': [90, 86, 90, 88, 84, 84, 88],
+  '막심 바시에 라그라브': [94, 91, 87, 85, 82, 82, 88], '히카루 나카무라': [88, 92, 87, 88, 94, 88, 88], '알렉산드르 그리슈크': [92, 86, 89, 86, 78, 80, 86], '알리레자 피로우자': [88, 94, 88, 86, 86, 90, 92],
+  '아니시 기리': [96, 86, 90, 87, 82, 82, 88], '테이무르 라자보프': [94, 84, 90, 87, 82, 82, 86], '아르준 에리가이시': [86, 92, 87, 85, 88, 90, 90], '이안 네폼니아치': [90, 91, 86, 86, 84, 84, 88],
+  '자보키르 신다로프': [88, 89, 88, 86, 88, 90, 92], '노디르베크 압두사토로프': [88, 90, 88, 86, 88, 88, 90], '라메시바부 프라그나난다': [88, 90, 87, 85, 86, 88, 90], '빈센트 카이머': [86, 88, 86, 85, 84, 88, 88],
+  '웨이이': [86, 92, 85, 84, 84, 86, 88], '얀크시슈토프 두다': [88, 86, 87, 86, 84, 86, 86], '레이니에르 도밍게스': [88, 84, 87, 86, 82, 82, 84], '아민 타바타바에이': [86, 86, 86, 84, 82, 84, 86],
+  '레꽝리엠': [88, 86, 86, 85, 80, 82, 84], '야으즈 칸 에르도무시': [84, 88, 85, 83, 84, 88, 90], '니할 사린': [84, 88, 86, 84, 82, 86, 88], '리하르드 라포르트': [86, 88, 84, 83, 80, 82, 88],
+  '위양이': [86, 84, 87, 86, 82, 84, 84], '요르덴 반 포레스트': [90, 84, 86, 84, 80, 84, 86], '드미트리 안드레이킨': [86, 84, 87, 86, 80, 82, 84], '노디르베크 야쿠보예프': [86, 86, 86, 84, 84, 84, 86],
+  '비딧 구지라티': [86, 88, 85, 83, 82, 84, 84], '파르함 막수들루': [86, 88, 85, 83, 82, 86, 86], '한스 니만': [86, 88, 84, 83, 84, 86, 86], '레이니어 량': [86, 86, 85, 84, 82, 84, 84],
+  '블라디미르 페도세예프': [86, 88, 85, 83, 80, 84, 84], '아이딘 술레이만리': [84, 86, 85, 84, 84, 88, 88], '안드레이 에시펜코': [86, 86, 85, 84, 82, 84, 86], '파벨 엘랴노프': [86, 86, 86, 84, 80, 82, 84],
+  '데이비드 하웰': [84, 86, 85, 84, 82, 82, 84], '아라빈드 치탐바람': [84, 86, 85, 84, 82, 84, 84], '왕하오': [86, 82, 87, 86, 80, 82, 84], '알렉세이 사라나': [84, 86, 85, 83, 82, 84, 84]
+};
+
 // ===== 빠른 탐색 엔진 (0x88 보드) =====
 // 규칙 판정과 기보 표기는 chess.js, 수 탐색은 이 엔진이 맡는다.
 const Eng = (() => {
@@ -2911,7 +2950,7 @@ class Match {
     this.p = [white, black];
     this.tc = ctx.tc ? { base: ctx.tc[0], inc: ctx.tc[1] } : TC[tcKey]; this.tcKey = tcKey;
     this.clock = [this.tc.base, this.tc.base];
-    this.ply = 0; this.recs = []; this.evals = [0];
+    this.ply = 0; this.recs = []; this.evals = [0]; this.seen = {};
     this.over = false; this.result = null; this.reason = '';
     this.opening = ''; this.inBook = [true, true];
     this.badStreak = [0, 0];
@@ -3143,6 +3182,16 @@ class Match {
         }
       }
     }
+    // 이기는 쪽은 비기는 길을 피한다: 확실히 우세(+0.8 이상)할 때 같은 국면을 되풀이하는 수나 스테일메이트를 만드는 수를 고르면,
+    // 손해가 크지 않은 다른 좋은 수로 바꾼다(스테일메이트는 아주 낮은 레이팅이면 가끔 놓친다)
+    if (choice && best.sc >= 80 && tag !== 'book') {
+      const drawish = m => { const x = ch.move({ from: m.from, to: m.to, promotion: m.promotion || 'q' }); if (!x) return false; const k = ch.fen().split(' ').slice(0, 4).join(' '); const st = ch.in_stalemate(), rep = (this.seen[k] || 0) >= 1; ch.undo(); return st ? 'stale' : rep ? 'rep' : false; };
+      const why2 = drawish(choice);
+      if (why2 && (why2 === 'rep' || Math.random() < clamp(((me.rating || 1500) - 600) / 800, 0.3, 1))) {
+        const alt = ms.filter(m => !(m.from === choice.from && m.to === choice.to && (m.promotion || null) === (choice.promotion || null)) && best.sc - m.sc < Math.max(80, best.sc / 3) && m.sc > 0 && !drawish(m)).sort((a, b) => b.sc - a.sc)[0];
+        if (alt) { choice = alt; tag = null; }
+      }
+    }
 
     // 시계
     const close = inj ? inj.close : ms.filter(m => best.sc - m.sc < 40).length;
@@ -3222,6 +3271,7 @@ class Match {
     // 기풍 기록(경기 후 리포트용)
     const sty = phase === 'end' ? null : { k: choice.check ? 1 : 0, a: attackMove(ch, choice) ? 1 : 0, t: choice.cap && PV0[choice.piece] === PV0[choice.capT] ? 1 : 0, c: tag === 'creative' ? 1 : 0, q: !choice.cap && !choice.check && !attackMove(ch, choice) ? 1 : 0 };
     const mv = ch.move({ from: choice.from, to: choice.to, promotion: choice.promotion });
+    { const k = ch.fen().split(' ').slice(0, 4).join(' '); this.seen[k] = (this.seen[k] || 0) + 1; }
     if (tag === 'book' || this.ply < 4) this.opening = openingName(ch.history()) || this.opening;
     const evW = (side === 0 ? 1 : -1) * choice.sc;
     for (const k in this.impact[side]) { const I = this.impact[side][k]; if (I.exPly === this.ply) I.ex = `${Math.floor(this.ply / 2) + 1}수 ${mv.san}`; }
@@ -3504,7 +3554,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   st0.first = reps.find(id => repById(id).cat === 'w'); st0.vsE4 = reps.find(id => repById(id).cat === 'e4'); st0.vsD4 = reps.find(id => repById(id).cat === 'd4'); st0.vsC4 = 'rsic';
   if (traits.includes('london')) st0.first = 'london';
   W = {
-    v: 11, year: 1, week: 1, ended: false, endReason: null,
+    v: 12, year: 1, week: 1, ended: false, endReason: null,
     p: {
       pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : r1(clamp(78 + gauss() * 6, 55, 100)), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: 16, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
@@ -3570,6 +3620,7 @@ function femName(nat) { return natName(nat || natPick(), 'F'); }
 function mkWorld(x) {
   const w = { ...x, g: x.cat === 'W' ? 'F' : (x.g || 'M'), age: x.peakAge ?? ri(25, 31), titleN: x.peak >= 2500 ? 'GM' : x.cat === 'W' ? 'WGM' : 'IM' };
   if (!w.peakAge) w.peakAge = w.age;
+  syncPeak(w);
   w.base = ageCurve(w); w.r = Math.round(w.base + rnd(-12, 12));
   return w;
 }
@@ -3621,6 +3672,7 @@ function prospect() {
     const peakAge = type === 'early' ? ri(19, 22) : type === 'late' ? ri(30, 33) : ri(24, 29);
     const nat = natPick(), g = Math.random() < 0.15 ? 'F' : 'M';
     const x = { name: natName(nat, g), g, nat, age: 12, pot: P, peak, peakAge, type, curve: 'p', cat: 'N', style: pick(['bal', 'bal', 'agg', 'solid', 'sharp', 'safe', 'xagg', 'simple']), real: false, rookie: true };
+    syncPeak(x); if (x.peak < 2080) continue;
     while (x.age < Math.min(21, x.peakAge) && protoCurve(x) < 2000) x.age++;
     if (protoCurve(x) < 2000) continue;
     setPros(x); return x;
@@ -3637,6 +3689,9 @@ function legendProspect(L) {
   const NOW_NAT = { '미하일 보트비닉': 'RUS', '바실리 스미슬로프': 'RUS', '보리스 스파스키': 'RUS', '아나톨리 카르포프': 'RUS', '다비드 브론슈테인': 'UKR', '에핌 겔레르': 'UKR', '이사크 볼레슬랍스키': 'UKR', '레프 폴루가옙스키': 'BLR', '류드밀라 루덴코': 'UKR', '옐리자베타 비코바': 'RUS', '올가 룹초바': 'RUS' };
   const x = { name: L.name, nat: NOW_NAT[L.name] || (L.nat === 'URS' ? 'RUS' : L.nat), g: L.cat === 'W' ? 'F' : 'M', cat: L.cat === 'W' ? 'W' : 'N', leg: L.cat, style: L.style, first: L.first, vsE4: L.vsE4, vsD4: L.vsD4, tr: L.tr,
     real: true, legend: true, pot: P, peak: ratingOfLevel(P * realize), peakAge, type, curve: 'p', age: 12, rookie: true };
+  // 평가된 선수는 평가표 능력치에 이번 생의 성장 편차(dv)만 더한다
+  if (EVAL[L.name]) x.dv = r1(P * realize - ratingPot(L.peak));
+  syncPeak(x);
   while (x.age < 21 && protoCurve(x) < 2000) x.age++;
   setPros(x); return x;
 }
@@ -3646,6 +3701,7 @@ function alumniProspect(a) {
   const type = v < 0.3 ? 'early' : v < 0.7 ? 'norm' : 'late', peakAge = type === 'early' ? ri(19, 22) : type === 'late' ? ri(30, 33) : ri(24, 29);
   const x = { name: a.name, nat: a.nat || 'KOR', g: a.g === 'F' ? 'F' : 'M', cat: a.g === 'F' ? 'W' : 'N', style: pick(['bal', 'bal', 'agg', 'solid', 'sharp', 'safe', 'xagg', 'simple']), tr: (a.traits || []).slice(),
     alum: true, real: false, pot: P, peak: ratingOfLevel(P * realize), peakAge, type, curve: 'p', age: 12, rookie: true };
+  syncPeak(x);
   while (x.age < 21 && protoCurve(x) < 2000) x.age++;
   setPros(x); return x;
 }
@@ -3665,7 +3721,7 @@ function seedProspects() {
 function yearProspects() {
   if (!W.rank.pp) seedProspects();
   const out = [], fresh = [];
-  for (const x of W.rank.pp) { x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 18; if (x.age < x.peakAge) x.peak = Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * (x.legend ? 6 : 10))); setPros(x);
+  for (const x of W.rank.pp) { x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 18; if (x.age < x.peakAge) bumpPeak(x, Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * (x.legend ? 6 : 10)))); setPros(x);
     if (x.r >= (isF(x) ? 2400 : 2500)) { out.push(x); W.rank.wd.push(x); x.debut = true; fresh.push(x); if (x.age <= 17) news(`${NAT_N[x.nat] || x.nat}의 ${x.age}세 ${x.name}, 세계 무대에 등장`); }
     else if (x.age >= 22 && !x.legend && !x.alum) out.push(x); }
   W.rank.pp = W.rank.pp.filter(x => !out.includes(x));
@@ -3678,11 +3734,11 @@ function yearProspects() {
 // 세계 랭킹을 채우는 가상의 그랜드마스터
 function filler() {
   const peak = ri(2560, 2700), pa = ri(24, 30), w = { name: fName(), nat: natPick(), peak, peakAge: pa, age: ri(19, 42), cat: 'N', style: pick(['bal', 'agg', 'solid', 'sharp', 'safe']), tr: [], real: false, titleN: 'GM' };
-  w.base = ageCurve(w); w.r = Math.round(w.base + rnd(-15, 15)); return w;
+  syncPeak(w); w.base = ageCurve(w); w.r = Math.round(w.base + rnd(-15, 15)); return w;
 }
 function newcomer() {
   const pa = ri(23, 30), w = { name: fName(), nat: pick(NATS), peak: ri(2600, 2790), peakAge: pa, age: ri(17, 20), cat: 'N', style: pick(['bal', 'agg', 'solid', 'sharp']), tr: [], real: false, rookie: true };
-  w.titleN = 'GM'; w.base = ageCurve(w); w.r = Math.round(w.base);
+  w.titleN = 'GM'; syncPeak(w); w.base = ageCurve(w); w.r = Math.round(w.base);
   return w;
 }
 // 국내 랭킹: 실제 성인 선수(실명) + 미성년 선수 자리와 나머지는 가상 선수
@@ -3719,7 +3775,7 @@ function driftRankings(year) {
     for (const x of W.rank.wd) {
       // 레이팅은 고정이 아니다: 해마다 몸 상태·의욕 같은 기복이 쌓이고, 전성기 전에는 도달점도 조금씩 흔들린다
       x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 20;
-      if (x.curve !== 'p' && x.age < x.peakAge && !x.real) x.peak = Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * 10));
+      if (x.curve !== 'p' && x.age < x.peakAge && !x.real) bumpPeak(x, Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * 10)));
       x.base = (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + x.fm;
       const p = x.age >= 42 ? (x.age - 40) * 0.035 : 0;
       if (x.age >= 72 || Math.random() < p) out.push(x);
@@ -4377,30 +4433,65 @@ function hashN(str, i) { let h = 2166136261 ^ (i * 374761393); for (const c of s
 const CHESS_AREAS = ['op', 'ta', 'st', 'en', 'me'];
 // 클래시컬 기본 국면에서 각 능력치가 기량에 미치는 비중(측정값) + 상황형 능력치 소량
 const SKILL_W = Object.assign({"이론 암기":0.012,"레퍼토리 폭":0.012,"준비 연구":0.012,"오프닝 감각":0.084,"수읽기":0.0879,"계산 깊이":0.094,"패턴 인식":0.0527,"형세 판단":0.1484,"장기 계획":0.0513,"예방 수":0.0513,"수비 감각":0.2073,"우세 굳히기":0.0074,"공격 감각":0.0074,"창의성":0.0074,"폰 구조":0.0074,"단순화 판단":0.0074,"폰 엔딩":0.03,"룩 엔딩":0.03,"마이너 엔딩":0.03,"킹 활용":0.03,"마무리":0.03}, { '우세 굳히기': 0.04, '시간 관리': 0.02 });
-function worldStats(x) {
-  const L = levelOf(x.r), off = {};
-  ALL_STATS.forEach((s, i) => off[s] = (hashN(x.name, i) - 0.5) * 10);
+// 기풍·선수별 성향이 분야 안에서 강약을 만든다(분야 평균은 평가표가 정하므로, 같은 분야 안에서 평균이 0이 되게 맞춘다)
+function shapeOff(x) {
+  const off = {};
+  ALL_STATS.forEach((s, i) => off[s] = (hashN(x.name, i) - 0.5) * 5);
   const add = (o, f = 1) => o && Object.entries(o).forEach(([k, v]) => { if (k in off) off[k] += v * f; });
   // 현대식으로 배웠다고 보므로, 배워서 메우는 약점(이론·준비)은 없애고 옛 시대 선수의 기술적 약점은 절반으로 줄인다. 타고난 기풍은 그대로
   const LEARNED = ['이론 암기', '준비 연구', '레퍼토리 폭'], TECH = ['수비 감각', '예방 수', '폰 구조', '단순화 판단', '시간 관리'], old = (ERA[x.name] || 2000) < 1950;
   const ad = ADAPT[x.name] ? ADAPT[x.name][0] : 1;
-  // 공부를 꺼린 선수(적응도 < 1)는 배워서 메울 약점이 일부 남고, 준비를 중시한 선수는 이론·준비가 더 오른다
   const prof = o => { if (!o) return o; const r = {}; for (const [k, v] of Object.entries(o)) r[k] = v < 0 && LEARNED.includes(k) ? (ad < 1 ? v * (1 - ad) / 0.3 : 0) : v < 0 && old && TECH.includes(k) ? v / 2 : v; return r; };
   add(prof(STYLE_PROF[x.style]), 1.3); add(prof(LEG_PROF[x.name]), 1.3);
   if (ad !== 1) add({ '이론 암기': (ad - 1) * 60, '준비 연구': (ad - 1) * 60, '레퍼토리 폭': (ad - 1) * 40 });
-  // 옛 선수도 현대식 훈련을 받았다고 보고 이론 감점은 두지 않는다
-  const a = x.age || 28;
-  if (a <= 21) add({ '시간 관리': 6, '학습력': 10, '지구력': 6, '회복력': 6, '이론 암기': -4, '형세 판단': -4 });
-  if (a >= 38) { const d = Math.min(14, (a - 37) * 0.8); add({ '시간 관리': -d, '지구력': -d * 1.2, '회복력': -d, '형세 판단': 4, '이론 암기': 4 }); }
-  // 실제 기량 공식에 들어가는 비중으로 평균을 맞춰서, 성향이 달라도 레이팅만큼 두게 한다(100 상한 때문에 몇 번 다시 맞춘다)
-  const ks = Object.keys(SKILL_W), wsum = ks.reduce((t, k) => t + SKILL_W[k], 0);
-  let shift = -ks.reduce((t, k) => t + SKILL_W[k] * off[k], 0) / wsum, S = {};
-  for (let it = 0; it < 4; it++) {
-    ALL_STATS.forEach(s => S[s] = clamp(L + off[s] + (CHESS_AREAS.includes(STAT_AREA[s]) ? shift : 0), 1, 100));
-    const got = ks.reduce((t, k) => t + SKILL_W[k] * S[k], 0) / wsum;
-    if (Math.abs(got - L) < 0.05) break; shift += L - got;
+  for (const ar of AREAS) {
+    const ss = ar.s.filter(k => SKILL_W[k]); if (!ss.length) continue;
+    const ws = ss.reduce((t, k) => t + SKILL_W[k], 0), m = ss.reduce((t, k) => t + SKILL_W[k] * off[k], 0) / ws;
+    ar.s.forEach(k => off[k] -= m);
   }
-  ALL_STATS.forEach(s => S[s] = Math.round(S[s] * 10) / 10);
+  return off;
+}
+const EVAL_AK = ['op', 'ta', 'st', 'en', 'me', 'ph', 'gr'];
+let EVAL_CAL = 0;   // 평가표 전체의 눈금(모두에게 같은 값). 기록 레이팅과 평균이 맞도록 한 번만 정한다
+const statsRating = S => { const ks = Object.keys(SKILL_W), w = ks.reduce((t, k) => t + SKILL_W[k], 0); return ratingOfLevel(ks.reduce((t, k) => t + SKILL_W[k] * (S[k] ?? 0), 0) / w); };
+const _PS = new WeakMap();
+// 전성기 능력치: 평가표(실존) 또는 생성된 수준(가상·정보 없는 선수) + 기풍 모양 + 성장 편차(dv). 레이팅은 여기서 나온다
+function peakStats(x) {
+  const key = `${x.dv || 0}|${x.lv0}|${x.style}`, c = _PS.get(x); if (c && c.k === key) return c.S;
+  const e = x.real && EVAL[x.name], off = shapeOff(x), S = {};
+  ALL_STATS.forEach(s => {
+    const ar = STAT_AREA[s], chess = CHESS_AREAS.includes(ar);
+    const base = e ? e[EVAL_AK.indexOf(ar)] + (chess ? EVAL_CAL : 0) : (x.lv0 ?? 60);
+    S[s] = clamp(base + off[s] + (chess ? (x.dv || 0) : 0), 1, 100);
+  });
+  _PS.set(x, { k: key, S }); return S;
+}
+// 실존 평가 선수는 평가표에서, 그 밖에는 만들어진 수준(lv0)에서 전성기 레이팅을 다시 계산한다
+function syncPeak(x) {
+  if (!(x.real && EVAL[x.name]) && x.lv0 == null) x.lv0 = r1(levelOf(x.peak || 2500));
+  x.peak = statsRating(peakStats(x)); return x.peak;
+}
+function bumpPeak(x, target) { x.dv = r1((x.dv || 0) + (target - x.peak) / 27); syncPeak(x); }
+(function calibrate() {
+  const ls = LEGENDS.filter(L => EVAL[L.name]); let g = 0;
+  for (let it = 0; it < 3; it++) { EVAL_CAL = g; const d = ls.reduce((t, L) => t + statsRating(peakStats({ ...L, real: true })) - L.peak, 0) / ls.length; g -= d / 27; }
+  EVAL_CAL = r1(g);
+  // 기록 레이팅은 recPeak로 남기고, 게임 속 전성기 레이팅은 능력치에서 나온 값을 쓴다
+  for (const L of LEGENDS) { L.recPeak = L.peak; if (EVAL[L.name]) L.peak = statsRating(peakStats({ ...L, real: true })); }
+})();
+function worldStats(x) {
+  if (!x.peak) return worldStatsGeneric(x);
+  const ps = peakStats(x), d = ((x.curve === 'p' ? protoCurve(x) : ageCurve(x)) - x.peak) / 27, S = {};
+  const a = x.age || 28, ag = {};
+  if (a <= 21) Object.assign(ag, { '시간 관리': 6, '학습력': 10, '지구력': 6, '회복력': 6 });
+  if (a >= 38) { const q = Math.min(14, (a - 37) * 0.8); Object.assign(ag, { '시간 관리': -q, '지구력': -q * 1.2, '회복력': -q }); }
+  ALL_STATS.forEach(s => S[s] = Math.round(clamp(ps[s] + (CHESS_AREAS.includes(STAT_AREA[s]) ? d : 0) + (ag[s] || 0), 1, 100) * 10) / 10);
+  return S;
+}
+// 국내 리스트처럼 전성기 정보가 없는 선수: 레이팅 수준에 기풍 모양만 얹는다
+function worldStatsGeneric(x) {
+  const L = levelOf(x.r), off = shapeOff(x), S = {};
+  ALL_STATS.forEach(s => S[s] = Math.round(clamp(L + off[s], 1, 100) * 10) / 10);
   return S;
 }
 // 예전 저장(능력치 0~50)을 0~100으로 옮긴다
@@ -4464,6 +4555,17 @@ function migrate(w) {
   if (w.v < 10) { rollGrowth(w.p); w.v = 10; }   // v0.25: 성장형
   // v0.28: 등급 기준을 실제 선수층에 맞추면서 내 선수 잠재력 분포도 옮긴다(지금 능력치 평균보다는 높게)
   if (w.v < 11) { const prev = W; W = w; try { w.p.pot = r1(clamp(Math.max(78 + ((w.p.pot ?? 78) - 82) * 0.75, overall(w.p.stats) + 1), 55, 100)); w.p.peakOv = r1(overall(w.p.stats)); } finally { W = prev; } w.v = 11; }
+  if (w.v < 12) {
+    // 능력치 → 레이팅: 세계 선수들의 전성기 레이팅을 능력치(평가표·생성 수준)에서 다시 계산한다
+    for (const x of [...(w.rank?.wd || []), ...(w.rank?.pp || [])]) {
+      if (!x.peak) continue;
+      const L = x.real && LEGEND_BY[x.name];
+      if (L && EVAL[x.name] && x.legend) x.dv = r1(clamp((x.peak - L.recPeak) / 27, -4, 4));
+      else if (L && !EVAL[x.name]) x.lv0 = r1(levelOf(L.recPeak));
+      syncPeak(x); x.base = (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + (x.fm || 0);
+    }
+    w.v = 12;
+  }
   return w;
 }
 function migrate4(w) {
@@ -5602,7 +5704,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.29</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.30</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -5761,7 +5863,8 @@ function pcardHtml(x) {
   ${x.adapt ? `<div class="p2 xs" style="margin-bottom:8px"><b class="${x.adapt[0] < 1 ? 'badc' : 'okc'}">현대 훈련 적응도 ${x.adapt[0] < 1 ? '낮음' : '높음'}</b> · ${esc(x.adapt[1])}</div>` : ''}
   <div class="grid g2" style="gap:8px"><div class="p2"><div class="xs mute">강점</div>${top.map(s => `<div class="row sp sm"><span>${s}</span><b class="okc">${Math.round(S[s])}</b></div>`).join('')}</div><div class="p2"><div class="xs mute">약점</div>${low.map(s => `<div class="row sp sm"><span>${s}</span><b class="badc">${Math.round(S[s])}</b></div>`).join('')}</div></div>
   <div style="margin-top:10px">${statBlock(S)}</div>
-  <div class="xs mute" style="margin-top:8px">능력치는 레이팅과 기풍으로 정해져요. 나이를 먹으며 레이팅이 오르내리면 능력치도 같이 성장하거나 떨어져요. 기풍 해석은 게임용이에요.</div>
+  ${x.peak ? `<div class="p2 row sp sm" style="margin-top:8px"><span>능력치로 본 전성기 레이팅</span><b class="gold">${x.peak}</b></div>` : ''}
+  <div class="xs mute" style="margin-top:8px">${x.peak ? (x.real && EVAL[x.name] ? '분야별 능력 평가(게임용 해석)와 기풍에서 능력치를 정하고, 레이팅은 그 능력치에서 계산해요.' : x.real ? '개별 평가 자료가 부족한 선수라 기록 수준과 기풍으로 능력치를 정했어요. 레이팅은 그 능력치에서 계산해요.' : '생성된 기량 수준과 기풍에서 능력치가 나오고, 레이팅은 그 능력치에서 계산해요.') + ' 나이에 따라 능력치가 자라거나 떨어지고, 실제 레이팅은 경기 결과와 컨디션으로 오르내려요.' : '능력치는 레이팅 수준과 기풍으로 정해져요.'}</div>
   <button class="btn w" style="margin-top:10px" data-a="closeSheet">닫기</button>`;
 }
 V.rank = () => {
@@ -5773,7 +5876,7 @@ V.rank = () => {
   <div class="panel"><div class="scroll" style="max-height:560px"><table><tr><th>#</th><th>선수</th><th>나이</th><th>레이팅</th></tr>${show.map((x, i) => `<tr class="${x.me ? 'me' : 'tap'}" ${x.me ? '' : `data-a="pcard" data-v="${esc(x.name)}"`}><td class="mute">${i + 1}</td><td>${x.name === W.rank.champ || (k === 'wm' && x.name === W.rank.wchamp) ? '👑 ' : ''}${(x.titleN || x.t) && !x.me ? `<span class="chip tr">${x.titleN || x.t}</span> ` : ''}${esc(x.name)}${x.nat ? ` <span class="xs mute">${NAT_N[x.nat] || x.nat}</span>` : ''}${x.alum ? ' <span class="chip ok" style="font-size:11px;padding:0 6px">내 선수 출신</span>' : x.legend ? ' <span class="chip g" style="font-size:11px;padding:0 6px">레전드 유망주</span>' : x.cat && x.cat !== 'A' && x.cat !== 'N' ? ` <span class="chip ${x.cat === 'C' ? 'g' : ''}" style="font-size:11px;padding:0 6px">${CAT_N[x.cat]}</span>` : ''}${x.rookie ? ' <span class="chip ok" style="font-size:11px;padding:0 6px">신예</span>' : ''}</td><td class="num mute">${x.age ?? W.p.age}</td><td class="num gold">${x.r}</td></tr>`).join('')}</table></div></div>
   ${k === 'wd' && ret.length ? `<div class="panel sm"><b>최근 은퇴</b>${ret.map(x => `<div class="xs mute">${x.y}년 · ${esc(x.name)} (${x.age}세)</div>`).join('')}</div>` : ''}
   <div class="xs mute">선수 이름을 누르면 능력치를 볼 수 있어요.</div>
-  <div class="xs mute">레이팅 기준: 모든 선수가 현대에 태어나 미취학 때부터 현대식으로 배우고 훈련해 각자의 전성기 나이에 도달했을 때의 '최고 1년 평균' 기량. 옛 선수는 엔진으로 잰 수 품질(코프먼)과 동시대 대비 상대 강도(체스메트릭스)를 합쳐 시대 거품을 뺐고, 늦게 배운 선수는 미취학 시작 보정을 더했어요. 현역은 FIDE 월별 기록의 최고 12개월 평균이에요.</div>
+  <div class="xs mute">레이팅 기준: 모든 선수가 현대에 태어나 미취학 때부터 현대식으로 배우고 훈련해 각자의 전성기 나이에 도달했을 때의 '최고 1년 평균' 기량. 옛 선수는 엔진으로 잰 수 품질(코프먼)과 동시대 대비 상대 강도(체스메트릭스)를 합쳐 시대 거품을 뺐고, 늦게 배운 선수는 미취학 시작 보정을 더했어요. 현역은 FIDE 월별 기록의 최고 12개월 평균이에요. 게임 속 레이팅은 이 기준으로 매긴 분야별 능력 평가 → 능력치 → 레이팅 순서로 계산되고, 실제 기록과는 조금씩 달라요.</div>
   <button class="btn w" data-a="home">돌아가기</button></div>`;
 };
 // ----- 사건 -----
