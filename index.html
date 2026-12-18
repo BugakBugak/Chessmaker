@@ -3554,7 +3554,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   st0.first = reps.find(id => repById(id).cat === 'w'); st0.vsE4 = reps.find(id => repById(id).cat === 'e4'); st0.vsD4 = reps.find(id => repById(id).cat === 'd4'); st0.vsC4 = 'rsic';
   if (traits.includes('london')) st0.first = 'london';
   W = {
-    v: 12, year: 1, week: 1, ended: false, endReason: null,
+    v: 13, year: 1, week: 1, ended: false, endReason: null,
     p: {
       pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : r1(clamp(78 + gauss() * 6, 55, 100)), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: 16, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
@@ -4452,7 +4452,8 @@ function shapeOff(x) {
   return off;
 }
 const EVAL_AK = ['op', 'ta', 'st', 'en', 'me', 'ph', 'gr'];
-let EVAL_CAL = 0;   // 평가표 전체의 눈금(모두에게 같은 값). 기록 레이팅과 평균이 맞도록 한 번만 정한다
+let EVAL_CAL = 0;
+const WORLD_SHIFT = -50;   // 세계 전체 눈금: 모든 선수의 전성기 기량(체스 능력치)을 레이팅 50만큼 낮춘다   // 평가표 전체의 눈금(모두에게 같은 값). 기록 레이팅과 평균이 맞도록 한 번만 정한다
 const statsRating = S => { const ks = Object.keys(SKILL_W), w = ks.reduce((t, k) => t + SKILL_W[k], 0); return ratingOfLevel(ks.reduce((t, k) => t + SKILL_W[k] * (S[k] ?? 0), 0) / w); };
 const _PS = new WeakMap();
 // 전성기 능력치: 평가표(실존) 또는 생성된 수준(가상·정보 없는 선수) + 기풍 모양 + 성장 편차(dv). 레이팅은 여기서 나온다
@@ -4462,7 +4463,7 @@ function peakStats(x) {
   ALL_STATS.forEach(s => {
     const ar = STAT_AREA[s], chess = CHESS_AREAS.includes(ar);
     const base = e ? e[EVAL_AK.indexOf(ar)] + (chess ? EVAL_CAL : 0) : (x.lv0 ?? 60);
-    S[s] = clamp(base + off[s] + (chess ? (x.dv || 0) : 0), 1, 100);
+    S[s] = clamp(base + off[s] + (chess ? (x.dv || 0) + WORLD_SHIFT / 27 : 0), 1, 100);
   });
   _PS.set(x, { k: key, S }); return S;
 }
@@ -4474,7 +4475,7 @@ function syncPeak(x) {
 function bumpPeak(x, target) { x.dv = r1((x.dv || 0) + (target - x.peak) / 27); syncPeak(x); }
 (function calibrate() {
   const ls = LEGENDS.filter(L => EVAL[L.name]); let g = 0;
-  for (let it = 0; it < 3; it++) { EVAL_CAL = g; const d = ls.reduce((t, L) => t + statsRating(peakStats({ ...L, real: true })) - L.peak, 0) / ls.length; g -= d / 27; }
+  for (let it = 0; it < 3; it++) { EVAL_CAL = g; const d = ls.reduce((t, L) => t + statsRating(peakStats({ ...L, real: true })) - WORLD_SHIFT - L.peak, 0) / ls.length; g -= d / 27; }
   EVAL_CAL = r1(g);
   // 기록 레이팅은 recPeak로 남기고, 게임 속 전성기 레이팅은 능력치에서 나온 값을 쓴다
   for (const L of LEGENDS) { L.recPeak = L.peak; if (EVAL[L.name]) L.peak = statsRating(peakStats({ ...L, real: true })); }
@@ -4565,6 +4566,15 @@ function migrate(w) {
       syncPeak(x); x.base = (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + (x.fm || 0);
     }
     w.v = 12;
+  }
+  if (w.v < 13) {
+    // 세계 전체 -50: 저장된 전성기·기준 레이팅을 새 눈금으로 다시 계산하고 현재 레이팅도 같은 만큼 옮긴다
+    for (const x of [...(w.rank?.wd || []), ...(w.rank?.pp || [])]) {
+      if (!x.peak) continue;
+      const b0 = x.base ?? x.r; syncPeak(x); x.base = (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + (x.fm || 0);
+      x.r = Math.round(x.r + (x.base - b0)); if (x.best) x.best = Math.max(x.r, Math.round(x.best + (x.base - b0)));
+    }
+    w.v = 13;
   }
   return w;
 }
@@ -5704,7 +5714,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.30</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.31</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
