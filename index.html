@@ -2967,7 +2967,7 @@ class Match {
     const depth = clamp(Math.round((opts.depth || 10) - 6 + (elo - 1000) / 220), 4, 14);
     const r = await AI.choose(this, side, { bk, elo, oppElo, temp, phase, depth });
     r.npm = npm; r.close = r.policy ? r.policy.filter(x => x.p > 0.12).length + 1 : 2;
-    this.lastAI = { side, elo, policy: r.policy, wdl: r.wdl };
+    this.lastAI = { side, elo, policy: r.policy, wdl: r.wdl, diff: r.diff };
     this._inj = r;
     return this.step();
   }
@@ -3158,7 +3158,7 @@ class Match {
     const evW = (side === 0 ? 1 : -1) * choice.sc;
     for (const k in this.impact[side]) { const I = this.impact[side][k]; if (I.exPly === this.ply) I.ex = `${Math.floor(this.ply / 2) + 1}수 ${mv.san}`; }
     const perf = tag === 'book' ? null : Math.round(clamp(me.rating + 320 - loss * 5.5 + gauss() * 70 + (sym === '!' || sym === '!!' ? 250 : 0), 300, 3100));
-    const rec = { sty, ply: this.ply, side, san: mv.san, bestSan, altSan, before: best.sc, piece: mv.piece, captured: mv.captured || null, flags: mv.flags, nMoves: ms.length, fen: ch.fen(), fenB, best: { from: best.from, to: best.to }, perf, from: mv.from, to: mv.to, sym, loss, phase, stat, good, t, evW: clamp(evW, -1500, 1500), evB: clamp((side === 0 ? 1 : -1) * best.sc, -1500, 1500), cls, drop: Math.round(drop * 10) / 10, book: tag === 'book', checked, comment: this.comment(me, tag, sym, stat, good, mv.san, phase, checked, this.opening) };
+    const rec = { sty, ply: this.ply, side, san: mv.san, bestSan, altSan, before: best.sc, piece: mv.piece, captured: mv.captured || null, flags: mv.flags, nMoves: ms.length, fen: ch.fen(), fenB, best: { from: best.from, to: best.to }, perf, from: mv.from, to: mv.to, sym, loss, phase, stat, good, t, evW: clamp(evW, -1500, 1500), evB: clamp((side === 0 ? 1 : -1) * best.sc, -1500, 1500), cls, diff: inj && inj.diff != null ? inj.diff : null, elo: inj ? inj.elo : null, drop: Math.round(drop * 10) / 10, book: tag === 'book', checked, comment: this.comment(me, tag, sym, stat, good, mv.san, phase, checked, this.opening) };
     this.recs.push(rec); this.evals.push(rec.evW);
     this.ply++;
     if (stat && kind !== 'solid' || (kind === 'solid' && Math.random() < 0.5)) this.addFeed(side, stat, this.feedText(kind, mv, phase, this.opening, choice), mv.san, good ? 'good' : 'bad');
@@ -3282,7 +3282,7 @@ class Match {
   report(side) {
     const mine = this.recs.filter(r => r.side === side && !r.book);
     const accOf = rs => rs.length ? Math.round(rs.reduce((a, r) => a + moveAcc(r), 0) / rs.length) : null;
-    const acc = { all: accOf(mine) };
+    const acc = { all: gameAcc(this.recs, side) ?? accOf(mine) };
     for (const ph of ['op', 'mid', 'end']) acc[ph] = accOf(mine.filter(r => r.phase === ph));
     const cnt = {}; ['!!', '!', '?!', '?', '??'].forEach(s => cnt[s] = mine.filter(r => r.sym === s).length);
     const plies = { op: 0, mid: 0, end: 0 }; this.recs.filter(r => r.side === side).forEach(r => plies[r.phase]++);
@@ -3313,7 +3313,7 @@ class Match {
     const style = { me: styOf(side), opp: styOf(side ^ 1), oppName: this.p[side ^ 1].name };
     const clsOf = sd => { const o = {}; for (const r of this.recs) if (r.side === sd && r.cls) o[r.cls] = (o[r.cls] || 0) + 1; return o; };
     const oppMoves = this.recs.filter(r => r.side === (side ^ 1) && !r.book);
-    return { cls: clsOf(side), oppCls: clsOf(side ^ 1), oppAcc: accOf(oppMoves), style, endType: this.endType, rep: this.rep[side], bigBlunder: cnt['??'] > 0, acc, cnt, plies, head, diag, comeback: res === 1 && min < -250, lostWin: lead, center: this.center || this.centerType(), key: key && key.loss >= 100 ? key : null, imp: imp.slice(0, 6), plus: imp.filter(x => x.sum > 0).slice(0, 3), minus: imp.filter(x => x.sum < 0).slice(0, 3) };
+    return { cls: clsOf(side), oppCls: clsOf(side ^ 1), oppAcc: gameAcc(this.recs, side ^ 1) ?? accOf(oppMoves), style, endType: this.endType, rep: this.rep[side], bigBlunder: cnt['??'] > 0, acc, cnt, plies, head, diag, comeback: res === 1 && min < -250, lostWin: lead, center: this.center || this.centerType(), key: key && key.loss >= 100 ? key : null, imp: imp.slice(0, 6), plus: imp.filter(x => x.sum > 0).slice(0, 3), minus: imp.filter(x => x.sum < 0).slice(0, 3) };
   }
 }
 
@@ -3329,6 +3329,18 @@ function openingName(h) {
 function winPct(cp) { cp = clamp(cp, -1500, 1500); return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); }
 // 한 수의 정확도: 승률이 떨어진 만큼 깎인다(0~100)
 function moveAcc(r) { const d = r.drop ?? Math.max(0, winPct(r.before) - winPct(r.before - r.loss)); return clamp(103.1668 * Math.exp(-0.04354 * d) - 3.1669, 0, 100); }
+// 경기 정확도(Lichess 방식): 승률이 크게 출렁인 구간의 수에 가중치를 둔 평균과 조화평균을 반씩 섞는다. 큰 실수 한 번이 더 크게 깎인다
+function gameAcc(recs, side) {
+  const wps = [50, ...recs.map(r => winPct(r.evW))];
+  const n = recs.length, win = clamp(Math.floor(n / 10), 2, 8), weights = [];
+  for (let i = 0; i < n; i++) { const a = Math.max(0, Math.min(i, wps.length - win)), xs = wps.slice(a, a + win), m = xs.reduce((t, x) => t + x, 0) / xs.length; weights.push(clamp(Math.sqrt(xs.reduce((t, x) => t + (x - m) ** 2, 0) / xs.length), 0.5, 12)); }
+  const mine = recs.map((r, i) => [r, weights[i]]).filter(([r]) => r.side === side && !r.book);
+  if (!mine.length) return null;
+  const accs = mine.map(([r]) => moveAcc(r)), ws = mine.map(([, w]) => w);
+  const wMean = accs.reduce((t, a, i) => t + a * ws[i], 0) / ws.reduce((t, w) => t + w, 0);
+  const hMean = accs.length / accs.reduce((t, a) => t + 1 / Math.max(a, 1), 0);
+  return Math.round((wMean + hMean) / 2);
+}
 // 결과만 필요한 대국(내가 없는 판)
 function quickResult(ra, rb) {
   const e = 1 / (1 + 10 ** ((rb - ra) / 400));
@@ -4975,6 +4987,7 @@ const AI = (() => {
     return S.state;
   }
 
+  const AI_TUNE = { s0: 1.5, E: 600, c: 0.6, alpha: 0.5, d0: 0.7, dh: 0.45, dt: 0.25, dc: 0.3, oppDiv: 2200, oppMax: 1.25, pose: 0.8 };
   // ----- 한 수 고르기 -----
   // 능력치로 정한 기량(Elo)을 Maia에 넣어 사람 같은 후보 분포를 얻고, 지침과 특성으로 기울인 뒤 뽑는다.
   // Stockfish는 모든 수의 손실을 재서 블런더 점검·메이트 감지·해설·기호에 쓴다.
@@ -5016,16 +5029,39 @@ const AI = (() => {
       let acc = 0; const pool = []; for (const x of P.moves) { pool.push(x); acc += x.p; if (acc >= 0.95) break; }
       const pick1 = list => { const s = list.reduce((a, x) => a + x.p, 0); let r = Math.random() * s; for (const x of list) { r -= x.p; if (r <= 0) return x; } return list[0]; };
       let mv = pick1(pool), sc = await scoreOf(mv);
-      // 기량 정밀도: 사람 같은 후보(Maia)와 엔진 평가를 Elo에 맞춰 섞는다. 낮은 Elo는 Maia의 수를 그대로 두는 비율이 높다
-      if (Math.random() >= clamp((2400 - opts.elo) / 1600, 0, 0.8)) { const tau = clamp(15 * Math.exp((2800 - opts.elo) / 400), 8, 300);
+      // ----- 사람의 수 선택 모형 -----
+      // 실제 대국 통계(Regan)의 꼴: 후보 i를 고를 가능성 ∝ exp(-(δi / s)^c). δi는 최선 수보다 떨어지는 승률(%p).
+      // s(감도)는 기량이 낮을수록, 국면이 어려울수록 커진다. 여기에 사람 직관(Maia 확률)을 곱해 사람다운 실수를 고른다.
+      // 낮은 Elo는 일정 비율로 Maia가 고른 수를 그대로 둔다
+      const pBest = P.moves.find(y => uci(y) === top[0].uci)?.p ?? 0;
+      const T2 = AI_TUNE, wpB = winPct(best.sc);
+      // 국면 난이도: 사람 직관이 최선 수를 못 볼수록(숨은 수), 잡기·체크가 많을수록(전술), 비슷한 후보가 많을수록(선택지) 어렵다
+      const hidden = clamp(1 - pBest * 1.6, 0, 1);
+      const tact = clamp(legal.filter(x => x.captured || /[+#]/.test(x.san)).length / 8, 0, 1);
+      const close = top.filter(t => wpB - winPct(t.sc) < 4).length;
+      const crowd = clamp((close - 1) / 3, 0, 1);
+      // 상대 압박: 강한 상대는 쉬운 국면을 주지 않는다(직전 상대 수가 남긴 위협·긴장은 위 항목에 이미 담긴다). 남은 몫만 상대 레이팅으로 더한다
+      const oppF = clamp(1 + ((opts.oppElo || opts.elo) - 2300) / T2.oppDiv, 0.85, T2.oppMax);
+      const diff = clamp(T2.d0 + T2.dh * hidden + T2.dt * tact + T2.dc * crowd, 0.6, 2.2) * oppF;
+      out.diff = Math.round(diff * 100) / 100;
+      out.elo = opts.elo;
+      if (Math.random() >= clamp((2300 - opts.elo) / 1500, 0, 0.8)) {
         const cand = new Map();
         for (const t of top) { const x = legal.find(y => uci(y) === t.uci); const pm = P.moves.find(y => uci(y) === t.uci); if (x) cand.set(t.uci, { mv: pm || x, sc: t.sc, p: pm ? pm.p : 0.01 }); }
-        for (const x of pool.slice(0, 3)) if (!cand.has(uci(x))) cand.set(uci(x), { mv: x, sc: await scoreOf(x), p: x.p });
+        for (const x of pool.slice(0, 4)) if (!cand.has(uci(x))) cand.set(uci(x), { mv: x, sc: await scoreOf(x), p: x.p });
         if (!cand.has(uci(mv))) cand.set(uci(mv), { mv, sc, p: mv.p });
         // 공격적인 지침이면 적진 침투 후보도 살펴본다
         if (opts.phase !== 'end' && (STYLE_V[st.style] || 0) > 0) for (const x of P.moves.filter(y => attackMove(ch, y) && !cand.has(uci(y))).slice(0, 2)) cand.set(uci(x), { mv: x, sc: await scoreOf(x), p: x.p });
-        const list = [...cand.values()].map(c => ({ ...c, w: Math.max(c.p, 0.005) * Math.exp(-(Math.max(0, best.sc - c.sc) - styleCp(ch, info(c.mv), st, opts.phase)) / tau) }));
-        let r = Math.random() * list.reduce((t, c) => t + c.w, 0); for (const c of list) { r -= c.w; if (r <= 0) { mv = c.mv; sc = c.sc; break; } } }
+        const sens = T2.s0 * Math.exp((2800 - opts.elo) / T2.E) * diff * opts.temp;
+        // 문제 내기: 강한 선수는 비슷한 수 가운데 상대가 풀기 어려운 국면(잡기·체크 거리가 많고 긴장이 남는 쪽)을 고른다
+        const pose = clamp((opts.elo - 2100) / 700, 0, 1) * T2.pose;
+        const cx = c => { const x = ch.move({ from: c.mv.from, to: c.mv.to, promotion: c.mv.promotion }); if (!x) return 0; const om = ch.moves({ verbose: true }); const v = om.filter(y => y.captured || /[+#]/.test(y.san)).length / 6 + om.length / 45; ch.undo(); return v; };
+        const list = [...cand.values()].map(c => { const d = Math.max(0, wpB - winPct(c.sc)); return { ...c, d, cx: pose ? cx(c) : 0 }; });
+        const cxm = list.reduce((t, c) => t + c.cx, 0) / list.length;
+        for (const c of list) { const dd = Math.max(0, c.d - pose * (c.cx - cxm) - styleCp(ch, info(c.mv), st, opts.phase) / 25);
+          c.w = Math.pow(Math.max(c.p, 0.004), T2.alpha) * Math.exp(-Math.pow(dd / sens, T2.c)); }
+        let r = Math.random() * list.reduce((t, c) => t + c.w, 0); for (const c of list) { r -= c.w; if (r <= 0) { mv = c.mv; sc = c.sc; break; } }
+      }
       // 블런더 점검: 큰 손실이면 능력치만큼 확률로 다시 생각한다
       if (best.sc - sc > 150) {
         if (Math.random() < 0.15 + S2['실수 점검'] / 100 * 0.6) {
@@ -5046,7 +5082,7 @@ const AI = (() => {
     return out;
   }
   async function evalFen(fen, depth = 10) { const r = await analyse(fen, { depth, multipv: 1, movetime: 300 }); return r[0] ? r[0].sc : 0; }
-  return { S, load, choose, analyse, evalFen, on: f => listeners.add(f), off: f => listeners.delete(f), ready: () => S.state === 'ready' };
+  return { S, TUNE: AI_TUNE, load, choose, analyse, evalFen, on: f => listeners.add(f), off: f => listeners.delete(f), ready: () => S.state === 'ready' };
 })();
 
 
@@ -5150,7 +5186,7 @@ function moveInfo(r, flip) {
   if (!r) return '<span class="mute">첫 수를 기다리는 중</span>';
   const c = CLS[r.cls], n = `${Math.floor(r.ply / 2) + 1}${r.side ? '...' : '.'}`;
   const showBest = r.cls && !['best', 'brill', 'great', 'book', 'forced'].includes(r.cls) && r.bestSan && r.bestSan !== r.san;
-  return `<div class="row nw" style="gap:8px">${clsBadge(r.cls, 22)}<div style="flex:1;min-width:0"><div class="row nw" style="gap:6px"><b>${n} ${r.san}</b>${c ? `<b style="color:${c[2]}">${c[0]}</b>` : ''}</div>
+  return `<div class="row nw" style="gap:8px">${clsBadge(r.cls, 22)}<div style="flex:1;min-width:0"><div class="row nw" style="gap:6px"><b>${n} ${r.san}</b>${c ? `<b style="color:${c[2]}">${c[0]}</b>` : ''}${r.diff >= 1.35 ? '<span class="chip bad" style="font-size:11px;padding:0 6px">어려운 국면</span>' : r.diff != null && r.diff < 0.85 ? '<span class="chip" style="font-size:11px;padding:0 6px">쉬운 국면</span>' : ''}</div>
     <div class="xs mute">평가 ${r.evB !== undefined ? `${evTxt(r.evB, flip)} → ` : ''}${evTxt(r.evW, flip)}${r.drop >= 0.5 && !r.book ? ` · 승률 -${r.drop}%` : ''}${showBest ? ` · 최선 <b class="okc">${r.bestSan}</b>` : ''}</div></div></div>`;
 }
 function boardHTML(fen, flip, last, arrows, wood, badge) {
@@ -5208,7 +5244,7 @@ V.title = () => {
     <div class="row nw" style="gap:6px"><button class="btn ghost" style="flex:1" data-a="traitList">특성 도감</button><button class="btn ghost" style="flex:1" data-a="license">라이선스</button><button class="btn ghost" style="flex:0 0 auto" data-a="snd" aria-label="소리">${SND.on ? '🔊 소리' : '🔇 소리'}</button></div>
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.17</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.18</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -5585,7 +5621,7 @@ function updateMatch() {
   if (M.cast && $('cs')) $('cs').innerHTML = M.cast.lines.slice(0, 30).map(l => `<div class="cl ${l.sp}"><b>${M.cast.info.crew ? M.cast.info.crew[l.sp].short : l.sp === 'C' ? '캐스터' : '해설'}</b> ${esc(l.t)}</div>`).join('') + (M.cast.info.crew ? '<div class="xs mute">중계진 이름만 실제 인물이에요. 해설 문장은 게임이 만든 것입니다.</div>' : '');
   if (m.over && M.spec) {
     const sw = m.result === '1-0' ? 1 : m.result === '0-1' ? 0 : 0.5, wn = sw === 1 ? m.p[0].name : sw === 0 ? m.p[1].name : null;
-    const acc = [0, 1].map(sd => { const rs = m.recs.filter(r => r.side === sd && !r.book); return rs.length ? Math.round(rs.reduce((a, r) => a + moveAcc(r), 0) / rs.length) : '-'; });
+    const acc = [0, 1].map(sd => gameAcc(m.recs, sd) ?? '-');
     $('endbox').innerHTML = `<div class="panel" style="text-align:center;margin-bottom:10px"><div class="big" style="font-size:30px">${wn ? `${esc(wn)} 승` : '무승부'}</div><div class="sm mute">${m.result} · ${esc(m.reason)}</div><div class="sm" style="margin-top:6px">정확도 백 <b class="gold">${acc[0]}</b> · 흑 <b class="gold">${acc[1]}</b></div>${M.spec.board !== undefined ? '<div class="xs mute">이 판의 결과는 이번 라운드 순위에 반영돼요.</div>' : '<div class="xs mute">관람용 대국이라 순위에는 영향이 없어요.</div>'}<div class="row nw" style="margin-top:10px"><button class="btn" style="flex:1" data-a="watchReplay">다시보기</button><button class="btn go" style="flex:1" data-a="watchEnd">돌아가기</button></div></div>`;
   } else if (m.over) {
     const sw = m.result === '1-0' ? 1 : m.result === '0-1' ? 0 : 0.5, mine = M.white ? sw : 1 - sw;
@@ -5881,7 +5917,7 @@ function boot(d) {
   render();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.__game = { get W() { return W; }, get UI() { return UI; }, makeTournament, absWeek, sim: { Match, AI, worldEntry, fighterNpc, mkWorld, LEGENDS } };
+window.__game = { get W() { return W; }, setTune(o) { Object.assign(AI.TUNE, o); }, get UI() { return UI; }, makeTournament, absWeek, sim: { gameAcc, Match, AI, worldEntry, fighterNpc, mkWorld, LEGENDS } };
 
 }
 </script>
