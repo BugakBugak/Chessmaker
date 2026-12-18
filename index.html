@@ -3465,8 +3465,8 @@ function potOf(x) {
   }
   return x.pot;
 }
-// 공개 규칙: 25세부터 등급, 40세부터 수치
-function potView(P, age) { if (age < 25) return { t: '?', note: '25세에 등급 공개' }; if (age < 40) return { t: POT_GRADE(P) + '급', note: '40세에 수치 공개' }; return { t: `${POT_GRADE(P)}급 · ${P.toFixed(1)}`, note: '' }; }
+// 공개 규칙: 20세 전에는 등급만, 20세부터 수치까지
+function potView(P, age) { if (age < 20) return { t: POT_GRADE(P) + '급', note: '20세에 수치 공개' }; return { t: `${POT_GRADE(P)}급 · ${P.toFixed(1)}`, note: '' }; }
 function up(s, v) { W.p.stats[s] = clamp(W.p.stats[s] + (v > 0 ? v * potRoom(s) : v), 1, SMAX); W.p.lastTr[s] = absWeek(); }
 function weekCost() { return HOUSING[W.p.housing].cost * (has('nodecay') ? 2 : 1); }
 
@@ -3492,7 +3492,7 @@ function startRep(traits) {
   if (traits.includes('london')) r.push('london');
   return r;
 }
-function newCareer({ name, pers, traits, stats, gender, nat }) {
+function newCareer({ name, pers, traits, stats, gender, nat, pot }) {
   const T = traits.map(traitOf);
   const stMax = 100 + T.reduce((a, t) => a + (t.stMax || 0), 0);
   const mtMax = 100 + T.reduce((a, t) => a + (t.mtMax || 0), 0);
@@ -3503,7 +3503,7 @@ function newCareer({ name, pers, traits, stats, gender, nat }) {
   W = {
     v: 10, year: 1, week: 1, ended: false, endReason: null,
     p: {
-      pot: r1(clamp(82 + gauss() * 8, 50, 100)), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
+      pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : r1(clamp(82 + gauss() * 8, 50, 100)), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: 16, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
       st: stMax, stMax, mt: mtMax, mtMax, cond: 0, condNext: 0, sense: 60, fame: 0,
       xp: { real: 0, op: 0, mid: 0, end: 0 }, housing: 0, coach: null, coachOffers: null, coachUntil: 0, fx: [],
@@ -3682,7 +3682,7 @@ function makeRankings() {
   // 현역 선수 + 가상 그랜드마스터로 세계 랭킹을 꾸리고, 과거 레전드는 언제 태어날지 정해 둔다
   const wd = [...LEGENDS.filter(isActiveLeg).map(mkWorld), ...Array.from({ length: 70 }, () => filler())].sort((a, b) => b.r - a.r);
   const kr = makeNatList(myNat());
-  const ch = wd.find(x => x.name === '구케시 도마라주') || wd.filter(x => x.cat === 'C').sort((a, b) => b.r - a.r)[0];
+  const ch = wd.find(x => x.name === '자보키르 신다로프') || wd.filter(x => x.cat === 'C').sort((a, b) => b.r - a.r)[0];   // 현 세계 챔피언
   W.rank = { wd, kr, champ: ch.name, champYear: 0, retired: [], pp: [] };
   W.legQ = shuffle(LEGENDS.filter(x => !isActiveLeg(x)).map(x => x.name)).map((name, i) => ({ name, y: i < 12 ? 0 : ri(1, 24) }));
   seedProspects();
@@ -4036,8 +4036,7 @@ function yearEnd() {
   W.hist.push({ y: W.year, age: p.age, r, rr: p.ratings.r, b: p.ratings.b, fame: p.fame });
   W.yearEnd = p.inArmy ? null : { year: W.year, age: p.age, r, target: g?.target, ok, tier: g?.tier, kr: myRank('kr'), wd: myRank('wd') };
   p.age++;
-  if (p.age === 25) { const g = POT_GRADE(p.pot); news(`잠재력 등급이 드러났다: ${g}급`); log(`25살, 잠재력 등급 ${g}급이 드러났다.`); W.potReveal = { kind: 'grade', g }; }
-  if (p.age === 40) { news(`잠재력 수치가 드러났다: ${p.pot.toFixed(1)}`); log(`40살, 잠재력 ${p.pot.toFixed(1)}(${POT_GRADE(p.pot)}급)이었다.`); W.potReveal = { kind: 'num', g: POT_GRADE(p.pot), v: p.pot }; }
+  if (p.age === 20) { news(`잠재력 수치가 드러났다: ${p.pot.toFixed(1)}(${POT_GRADE(p.pot)}급) · ${GTYPE[p.gtype || 'steady']}`); log(`20살, 잠재력 ${p.pot.toFixed(1)}(${POT_GRADE(p.pot)}급), 성장형 ${GTYPE[p.gtype || 'steady']}이 드러났다.`); W.potReveal = { kind: 'num', g: POT_GRADE(p.pot), v: p.pot.toFixed(1) }; }
   W.goal = null;
   driftRankings(true);
   if (p.age === 40 && !W.ended) gainAch('age40');
@@ -5419,8 +5418,8 @@ V.title = () => {
   const slots = loadSlots(), sel = UI.tmp.sel ?? 0, s = slots[sel];
   return `<div class="pad" style="text-align:center;padding-top:36px">
   <h1 style="font-size:clamp(40px,11vw,60px)">체스 선수<br><span class="gold">시뮬레이터</span></h1>
-  <div class="gold b" style="letter-spacing:.2em;margin:10px 0 6px;font-size:14px">— 체스 선수 키우기 —</div><div class="sm mute" style="margin-bottom:16px">모든 시대의 레전드가 현역으로 뛰는 세계</div>
-  <div class="row" style="justify-content:center;gap:6px 14px;margin-bottom:18px">${[['훈련', '카드로 성장'], ['대국', '능력치대로 둔다'], ['복기', '패배도 경험']].map(([a, b], i) => `${i ? '<span class="mute">—</span>' : ''}<div style="text-align:left"><div class="gold b">${a}</div><div class="xs mute">${b}</div></div>`).join('')}</div>
+  <div class="gold b" style="letter-spacing:.2em;margin:10px 0 6px;font-size:14px">— 체스 선수 키우기 —</div><div class="sm mute" style="margin-bottom:16px">현역 선수들과, 이 세계에 새로 태어난 레전드 유망주들</div>
+  <div class="row" style="justify-content:center;gap:6px 14px;margin-bottom:18px">${[['훈련', '분야를 정해 성장'], ['대국', '능력치대로 둔다'], ['복기', '패배도 경험']].map(([a, b], i) => `${i ? '<span class="mute">—</span>' : ''}<div style="text-align:left"><div class="gold b">${a}</div><div class="xs mute">${b}</div></div>`).join('')}</div>
   <div style="max-width:300px;margin:0 auto 20px" class="bwrap">${boardHTML('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5', false, ['c5', 'f8'], [{ from: 'f3', to: 'g5', c: 'g' }])}</div>
   <div class="row nw" style="max-width:420px;margin:0 auto 10px;background:var(--p1);border-radius:14px;padding:5px;border:1px solid var(--line)">${[0, 1, 2].map(i => `<button class="btn ${sel === i ? 'go' : 'ghost'}" style="flex:1;min-height:42px;border:0" data-a="slot" data-v="${i}">슬롯 ${i + 1}</button>`).join('')}</div>
   <div class="grid" style="max-width:420px;margin:0 auto">
@@ -5429,8 +5428,9 @@ V.title = () => {
     ${UI.tmp.ask ? `<div class="panel sm">이 슬롯의 커리어를 지우고 새로 시작할까요?<div class="row" style="margin-top:8px"><button class="btn go" data-a="newGame" data-v="${sel}">새로 시작</button><button class="btn" data-a="noAsk">취소</button></div></div>` : ''}
     <div class="row nw" style="gap:6px"><button class="btn ghost" style="flex:1" data-a="traitList">특성 도감</button><button class="btn ghost" style="flex:1" data-a="license">라이선스</button><button class="btn ghost" style="flex:0 0 auto" data-a="snd" aria-label="소리">${SND.on ? '🔊 소리' : '🔇 소리'}</button></div>
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
+    ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.25</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.26</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -5463,6 +5463,7 @@ V.register = () => {
     <div class="b">성격 <span class="xs mute">대국 중 혼잣말에 드러난다</span></div><div class="row">${PERSONALITIES.map(p => `<button class="btn ${t.pers === p ? 'go' : ''}" data-a="pers" data-v="${p}">${p}</button>`).join('')}</div>
     <div class="row">${trChips(t.traits)}</div></div>
   ${allocPanel(t, S)}
+  ${devOn() ? `<div class="panel" style="margin-top:10px;border-color:var(--warn)"><div class="row sp"><b class="sm">개발자 모드 · 잠재력 정하기</b><span class="chip g">${t.devPot !== '' && t.devPot != null && isFinite(+t.devPot) ? POT_GRADE(clamp(+t.devPot, 0, 100)) + '급' : '무작위'}</span></div><input id="devpot" data-bind="devPot" inputmode="decimal" maxlength="5" value="${esc(t.devPot ?? '')}" placeholder="0~100, 비우면 무작위" style="margin-top:8px"><div class="xs mute" style="margin-top:4px">S 95~ · A 90~95 · B 85~90 · C 80~85 · D 60~80 · E 60 미만</div></div>` : ''}
   <button class="btn go w" style="margin-top:12px" data-a="startCareer">커리어 시작</button></div>`;
 };
 const ptsUsed = a => Object.values(a || {}).reduce((x, y) => x + y, 0);
@@ -5473,7 +5474,7 @@ function allocPanel(t, S) {
     ${AREAS.map(a => { const used = a.s.reduce((x, k) => x + (t.alloc[k] || 0), 0); return `<details class="alloc" ${t.open === a.k ? 'open' : ''}><summary data-a="allocOpen" data-v="${a.k}"><b style="color:${AC(a.k)}">${a.n}</b><span class="xs mute">${used ? `+${used}` : ''}</span><b class="num" style="color:${AC(a.k)}">${f1(areaAvg(S, a.k))}</b></summary>
       ${a.s.map(k => `<div class="arow"><span class="sm">${k}</span><b class="num">${Math.round(S[k])}${t.alloc[k] ? `<span class="xs okc"> +${t.alloc[k]}</span>` : ''}</b><button class="fbtn" data-a="alloc" data-v="${k}|-1" ${t.alloc[k] ? '' : 'disabled'} aria-label="${k} 빼기">−</button><button class="fbtn" data-a="alloc" data-v="${k}|1" ${left > 0 && (t.alloc[k] || 0) < PT_MAX ? '' : 'disabled'} aria-label="${k} 더하기">+</button></div>`).join('')}</details>`; }).join('')}
     <div class="row" style="margin-top:10px"><button class="btn" style="flex:1" data-a="allocReset">초기화</button></div>
-    <div class="xs mute" style="margin-top:8px">잠재력(닿을 수 있는 능력치 평균의 상한)은 정해져 있지만 숨겨져 있어요. 25살에 등급, 40살에 수치가 드러나요.</div></div>`;
+    <div class="xs mute" style="margin-top:8px">잠재력(닿을 수 있는 능력치 평균의 상한)은 시작하면 등급만 보이고, 20살에 정확한 수치와 성장형이 드러나요.</div></div>`;
 }
 function natNote(k) {
   const N = NATIONS[k], c = { asia: '아시아', eu: '유럽', am: '아메리카' }[N.cont];
@@ -5492,7 +5493,7 @@ V.year = () => {
   <div class="panel grid g3" style="text-align:center"><div><div class="xs mute">연말 레이팅</div><div class="big gold">${y.r}</div></div><div><div class="xs mute">목표</div><div class="big">${y.target ?? '-'}</div></div><div><div class="xs mute">나이</div><div class="big">${y.age}세</div></div></div>
   <div class="grid g2" style="margin-top:10px"><div class="tile"><div class="xs mute">국내 랭킹</div><div class="big">${y.kr ? y.kr + '위' : '순위권 밖'}</div></div><div class="tile"><div class="xs mute">세계 랭킹</div><div class="big">${y.wd ? y.wd + '위' : '순위권 밖'}</div></div></div>
   ${y.tier == null ? '' : `<div class="panel" style="margin-top:10px;text-align:center">${y.ok ? `<b class="okc" style="font-size:20px">목표 달성</b><div class="sm">${GOAL[y.tier].ok}주 동안 훈련 효과 2배</div>` : `<b class="badc" style="font-size:20px">목표 실패</b><div class="sm">${GOAL[y.tier].bad}주 동안 스트레스</div>`}</div>`}
-  ${W.potReveal ? `<div class="panel" style="margin-top:10px;text-align:center;border-color:var(--gold)"><div class="xs mute">${W.potReveal.kind === 'grade' ? '25살, 숨겨져 있던 잠재력이 드러났다' : '40살, 잠재력의 정확한 수치가 드러났다'}</div><div class="big gold" style="font-size:44px">${W.potReveal.g}급${W.potReveal.v != null ? ` · ${W.potReveal.v}` : ''}</div>${W.potReveal.kind === 'grade' ? `<div class="sm" style="margin-top:4px">성장형: <b class="gold">${GTYPE[W.p.gtype || 'steady']}</b> · ${GTYPE_D[W.p.gtype || 'steady']}</div>` : ''}<div class="xs mute">${{ S: '역대 누구보다 높이 갈 수 있는 그릇', A: '세계 챔피언을 노릴 수 있는 그릇', B: '세계 최정상급까지 갈 수 있는 그릇', C: '세계 상위권 그랜드마스터의 그릇', D: '마스터에서 그랜드마스터 사이의 그릇', E: '노력으로 한계를 버텨야 하는 그릇' }[W.potReveal.g]}</div></div>` : ''}
+  ${W.potReveal ? `<div class="panel" style="margin-top:10px;text-align:center;border-color:var(--gold)"><div class="xs mute">20살, 잠재력의 정확한 수치와 성장형이 드러났다</div><div class="big gold" style="font-size:44px">${W.potReveal.g}급${W.potReveal.v != null ? ` · ${W.potReveal.v}` : ''}</div>${W.potReveal.kind === 'num' ? `<div class="sm" style="margin-top:4px">성장형: <b class="gold">${GTYPE[W.p.gtype || 'steady']}</b> · ${GTYPE_D[W.p.gtype || 'steady']}</div>` : ''}<div class="xs mute">${{ S: '역대 누구보다 높이 갈 수 있는 그릇', A: '세계 챔피언을 노릴 수 있는 그릇', B: '세계 최정상급까지 갈 수 있는 그릇', C: '세계 상위권 그랜드마스터의 그릇', D: '마스터에서 그랜드마스터 사이의 그릇', E: '노력으로 한계를 버텨야 하는 그릇' }[W.potReveal.g]}</div></div>` : ''}
   <h3 style="font-size:22px;margin:16px 0 8px">${W.year}년 목표</h3><div class="grid">${goalChoices()}</div></div>`;
 };
 
@@ -5506,7 +5507,7 @@ function infoBody() {
   return `<div class="panel"><div class="row sp" style="margin:-14px -14px 10px;padding:8px 14px;background:var(--gold);color:var(--gi);border-radius:15px 15px 0 0"><b class="sm">선수 기록</b><b class="sm">${W.year}년 ${W.week}주차</b></div>
     <div class="row sp"><h3 style="font-size:24px">${esc(p.name)}</h3><span class="xs mute">${p.age}세 · ${p.pers}</span></div><div class="gold b sm">${classOf(rep())}</div>
     ${(() => { const v = potView(p.pot, p.age); return `<div class="p2 row sp sm" style="margin-top:8px"><span>잠재력</span><span><b class="gold">${v.t}</b>${v.note ? ` <span class="xs mute">${v.note}</span>` : ''}</span></div>`; })()}
-    <div class="p2 row sp sm" style="margin-top:6px"><span>성장형</span><span>${p.age >= 25 ? `<b class="gold">${GTYPE[p.gtype || 'steady']}</b> <span class="xs mute">${GTYPE_D[p.gtype || 'steady']}</span>` : '<b class="gold">?</b> <span class="xs mute">25세에 공개</span>'}</span></div>
+    <div class="p2 row sp sm" style="margin-top:6px"><span>성장형</span><span>${p.age >= 20 ? `<b class="gold">${GTYPE[p.gtype || 'steady']}</b> <span class="xs mute">${GTYPE_D[p.gtype || 'steady']}</span>` : '<b class="gold">?</b> <span class="xs mute">20세에 공개</span>'}</span></div>
     <div class="p2" style="margin-top:10px"><div class="row sp sm"><span class="mute">실전 감각</span><b class="gold">${Math.round(p.sense)}% <span class="xs mute">${p.sense >= 80 ? '최상' : p.sense >= 55 ? '좋음' : p.sense >= 30 ? '무딤' : '녹슮'}</span></b></div>${bar(p.sense, 100, 'var(--st)')}</div>
     <div class="p2" style="margin-top:8px"><div class="row sp sm"><span class="mute">유명세 <b class="gold">${ft[1]}</b></span><b>${Math.round(p.fame)}${nf ? ` / ${nf[0]}` : ''}</b></div>${bar(p.fame - ft[0], (nf ? nf[0] : p.fame + 1) - ft[0])}${nf ? `<div class="xs mute">다음 단계: ${nf[1]}</div>` : ''}</div>
     <div class="grid g3" style="margin-top:8px"><div class="tile"><div class="xs mute">현재</div><b class="big" style="font-size:22px">${rep()}</b></div><div class="tile"><div class="xs mute">최고</div><b class="big gold" style="font-size:22px">${peak()}</b></div><div class="tile"><div class="xs mute">전적</div><b><span class="okc">${W.rec.g.w}승</span> ${W.rec.g.d}무 <span class="badc">${W.rec.g.l}패</span></b></div></div>
@@ -6016,6 +6017,8 @@ function go(v) { UI.view = v; UI.modal = null; render(); }
 function toHome(out) { UI.tmp = {}; W.phase = 'dash'; save(); go('home'); weekToast(out); flushAch(); }
 
 // ----- 동작 -----
+// 개발자 모드: 코드를 넣으면 이 브라우저에 켜 두고, 새 게임 등록 화면에서 잠재력을 직접 정할 수 있다
+const devOn = () => { try { return localStorage.getItem('csim_dev') === '1'; } catch (e) { return false; } };
 function phName(nat, g) { return nat === 'KOR' ? korName() : natName(nat, g || 'M'); }
 const A = {
   slot(i) { UI.tmp = { sel: +i }; render(); },
@@ -6026,13 +6029,15 @@ const A = {
   pickTrait(id) { const t = UI.tmp; if (t.traits.includes(id)) t.traits = t.traits.filter(x => x !== id); else if (t.traits.length < 2) t.traits.push(id); render(); },
   traitsDone() { if (UI.tmp.traits.length === 2) go('register'); },
   snd() { SND.on = !SND.on; try { localStorage.setItem('csim_snd', SND.on ? '1' : '0'); } catch (e) {} if (SND.on) SND.play('click'); render(); },
+  devCode() { const v = (UI.tmp.devc || '').trim(); UI.tmp.devc = ''; if (v === '000601') { try { localStorage.setItem('csim_dev', '1'); } catch (e) {} toast('개발자 모드', '다음 게임 등록 화면에서 잠재력을 정할 수 있어요.'); } else toast('개발자 코드', '코드가 맞지 않아요.', 'bad'); render(); },
+  devOff() { try { localStorage.removeItem('csim_dev'); } catch (e) {} render(); },
   gender(g) { const t = UI.tmp; t.gender = g === 'F' ? 'F' : 'M'; t.ph = phName(t.nat || 'KOR', t.gender); render(); },
   pers(p) { UI.tmp.pers = p; render(); },
   alloc(v) { const [k, d] = v.split('|'), t = UI.tmp, a = t.alloc ||= {}; const nv = clamp((a[k] || 0) + +d, 0, PT_MAX); if (+d > 0 && ptsUsed(a) >= START_PTS) return; if (nv) a[k] = nv; else delete a[k]; t.open = STAT_AREA[k]; render(); },
   allocOpen(k, el, e) { e.preventDefault(); UI.tmp.open = UI.tmp.open === k ? null : k; render(); },
   allocReset() { UI.tmp.alloc = {}; render(); },
   nat(k) { if (!NATIONS[k]) return; const t = UI.tmp; t.nat = k; t.ph = phName(k, t.gender); render(); },
-  startCareer() { const t = UI.tmp; if (!t.name.trim()) t.name = t.ph; newCareer({ name: t.name.trim(), gender: t.gender || 'M', nat: t.nat || 'KOR', pers: t.pers, traits: t.traits, stats: baseStats(t.alloc) }); startWeek(); W.ev = null; UI.tmp = {}; save(); go('home'); },
+  startCareer() { const t = UI.tmp; if (!t.name.trim()) t.name = t.ph; const dp = devOn() && t.devPot !== '' && t.devPot != null && isFinite(+t.devPot) ? +t.devPot : null; newCareer({ name: t.name.trim(), gender: t.gender || 'M', nat: t.nat || 'KOR', pers: t.pers, traits: t.traits, stats: baseStats(t.alloc), pot: dp }); startWeek(); W.ev = null; UI.tmp = {}; save(); go('home'); },
   goal(i) { setGoal(+i); W.yearEnd = null; W.potReveal = null; save(); go('home'); },
   home() { if (UI.view === 'match') return; if (W.T || W.F || W.tr || W.wk) return render(); UI.tmp = {}; W.phase = 'dash'; go('home'); },
   go(v) { UI.tmp = {}; go(v); }, rk(v) { UI.tmp.rk = v; render(); },
