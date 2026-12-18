@@ -2,7 +2,7 @@
 
 모든 시대의 체스 레전드가 현역으로 뛰는 세계에서 한 선수의 커리어를 키우는 체스 선수 시뮬레이터 (시제품 v0.17).
 
-- 플레이: https://bugakbugak.github.io/chessmaker/
+- 플레이: https://bugakbugak.github.io/Chessmaker/
 - 세이브는 브라우저에 저장된다(사이트 주소별).
 
 ## 엔진과 라이선스
