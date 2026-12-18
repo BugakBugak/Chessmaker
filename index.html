@@ -89,6 +89,7 @@ tr.me td{background:#ffc84726;font-weight:700}
 .co{position:absolute;font-size:10px;font-weight:700;line-height:1}.l .co{color:var(--dk)}.d .co{color:var(--lt)}
 .arw{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cbg{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px;border-radius:50%;color:#fff;font-weight:800;font-size:11px;line-height:1;box-shadow:0 1px 3px #0007;letter-spacing:-.5px}.cbg.bd{position:absolute;z-index:3;pointer-events:none;border:1.5px solid #fff}
+html,body{overscroll-behavior-y:contain}
 .natg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.natg .fbtn{width:auto;min-width:0;height:auto;min-height:34px;padding:7px 2px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mvb{background:none;border:0;color:inherit;font:inherit;padding:1px 3px;border-radius:4px;cursor:pointer}.mvb.on{background:#ffc84733;outline:1px solid var(--gold)}
 .clst td,.clst th{padding:4px 6px}.clst td.num,.clst th:not(:first-child){text-align:center}
@@ -5278,7 +5279,7 @@ V.title = () => {
     <div class="row nw" style="gap:6px"><button class="btn ghost" style="flex:1" data-a="traitList">특성 도감</button><button class="btn ghost" style="flex:1" data-a="license">라이선스</button><button class="btn ghost" style="flex:0 0 auto" data-a="snd" aria-label="소리">${SND.on ? '🔊 소리' : '🔇 소리'}</button></div>
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.19</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.20</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -5841,8 +5842,11 @@ function render() {
   const v = UI.view = route(UI.view);
   let html = V[v]();
   if (UI.modal === 'info' && W) html += infoModal();
+  // 다른 화면으로 넘어갈 때만 맨 위로. 같은 화면을 다시 그릴 때(탭·버튼)는 보던 위치를 지킨다
+  const same = v === UI.lastView, y = window.scrollY;
   $app.innerHTML = html;
-  if (v !== 'match') window.scrollTo(0, 0);
+  if (same) window.scrollTo(0, y); else if (v !== 'match') window.scrollTo(0, 0);
+  UI.lastView = v;
 }
 function go(v) { UI.view = v; UI.modal = null; render(); }
 function toHome(out) { UI.tmp = {}; W.phase = 'dash'; save(); go('home'); weekToast(out); flushAch(); }
