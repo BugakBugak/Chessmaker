@@ -3655,6 +3655,7 @@ function legendArrivals() {
   for (const q of W.alumQ || []) if (!q.done && q.y <= W.year) { q.done = true; const x = alumniProspect(q.a); W.rank.pp.push(x); out.push(x); }
   for (const q of W.legQ || []) if (!q.done && q.y <= W.year) { q.done = true; const L = LEGEND_BY[q.name]; if (!L) continue; const x = legendProspect(L); W.rank.pp.push(x); out.push(x); }
   if (out.length) news(`새 유소년 등장: ${out.map(x => `${x.name}(${x.age}세)`).join(', ')}`);
+  return out;
 }
 function seedProspects() {
   W.rank.pp = [];
@@ -3663,13 +3664,14 @@ function seedProspects() {
 // 해마다: 나이 +1, 성장, 2500(여자 2400) 이상이면 세계 무대 합류, 22세까지 못 오르면 프로를 그만둔다, 새 유소년 등장
 function yearProspects() {
   if (!W.rank.pp) seedProspects();
-  const out = [];
+  const out = [], fresh = [];
   for (const x of W.rank.pp) { x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 18; if (x.age < x.peakAge) x.peak = Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * (x.legend ? 6 : 10))); setPros(x);
-    if (x.r >= (isF(x) ? 2400 : 2500)) { out.push(x); W.rank.wd.push(x); if (x.age <= 17) news(`${NAT_N[x.nat] || x.nat}의 ${x.age}세 ${x.name}, 세계 무대에 등장`); }
+    if (x.r >= (isF(x) ? 2400 : 2500)) { out.push(x); W.rank.wd.push(x); x.debut = true; fresh.push(x); if (x.age <= 17) news(`${NAT_N[x.nat] || x.nat}의 ${x.age}세 ${x.name}, 세계 무대에 등장`); }
     else if (x.age >= 22 && !x.legend && !x.alum) out.push(x); }
   W.rank.pp = W.rank.pp.filter(x => !out.includes(x));
-  for (let i = 0; i < PROS_PER_YEAR; i++) { const x = prospect(); if (x) W.rank.pp.push(x); }
-  legendArrivals();
+  for (let i = 0; i < PROS_PER_YEAR; i++) { const x = prospect(); if (x) { W.rank.pp.push(x); fresh.push(x); } }
+  fresh.push(...legendArrivals());
+  if (typeof pressProspects === 'function') try { pressProspects(fresh); } catch (e) {}
   // 세계 무대의 유망주 출신 중 기량이 떨어져 2400 아래로 내려가면 은퇴
   for (const x of W.rank.wd.filter(y => y.curve === 'p' && !y.legend && !y.alum && y.r < (isF(y) ? 2300 : 2400) && y.age >= 24)) { W.rank.wd.splice(W.rank.wd.indexOf(x), 1); W.rank.retired.push({ name: x.name, age: x.age, y: W.year }); }
 }
@@ -3743,8 +3745,8 @@ function npcTitleMatch() {
   let a = 0, b = 0;
   for (let i = 0; i < 14; i++) { const r = quickResult(ch.r, cand.r); a += r; b += 1 - r; }
   while (a === b) { const r = quickResult(ch.r, cand.r); a += r; b += 1 - r; }
-  if (b > a) { W.rank.champ = cand.name; news(`세계 선수권: ${cand.name}이(가) ${ch.name}을(를) ${b}-${a}로 꺾고 새 챔피언`); }
-  else news(`세계 선수권: ${ch.name}, ${cand.name}을(를) ${a}-${b}로 누르고 타이틀 방어`);
+  if (b > a) { W.rank.champ = cand.name; news(`세계 선수권: ${cand.name}이(가) ${ch.name}을(를) ${b}-${a}로 꺾고 새 챔피언`); typeof pressEvent === 'function' && pressEvent('champ', { win: cand.name, lose: ch.name, kept: false, score: `${b}-${a}` }); }
+  else { news(`세계 선수권: ${ch.name}, ${cand.name}을(를) ${a}-${b}로 누르고 타이틀 방어`); typeof pressEvent === 'function' && pressEvent('champ', { win: ch.name, lose: cand.name, kept: true, score: `${a}-${b}` }); }
 }
 function npcWTitleMatch() {
   if (W.rank.wchamp === W.p.name || W.p.qual.wwcm === W.year) return;
@@ -3754,8 +3756,8 @@ function npcWTitleMatch() {
   let a = 0, b = 0;
   for (let i = 0; i < 12; i++) { const r = quickResult(ch.r, cand.r); a += r; b += 1 - r; }
   while (a === b) { const r = quickResult(ch.r, cand.r); a += r; b += 1 - r; }
-  if (b > a) { W.rank.wchamp = cand.name; news(`여자 세계 선수권: ${cand.name}, ${b}-${a}로 새 챔피언`); }
-  else news(`여자 세계 선수권: ${ch.name}, ${a}-${b}로 타이틀 방어`);
+  if (b > a) { W.rank.wchamp = cand.name; news(`여자 세계 선수권: ${cand.name}, ${b}-${a}로 새 챔피언`); typeof pressEvent === 'function' && pressEvent('champ', { win: cand.name, lose: ch.name, kept: false, women: true, score: `${b}-${a}` }); }
+  else { news(`여자 세계 선수권: ${ch.name}, ${a}-${b}로 타이틀 방어`); typeof pressEvent === 'function' && pressEvent('champ', { win: ch.name, lose: cand.name, kept: true, women: true, score: `${a}-${b}` }); }
 }
 function rankOf(list, r) { const i = list.findIndex(x => r > x.r); return i < 0 ? null : i + 1; }
 function rankingView(kind) { // kind: wd/kr/pp(유망주: 21세 이하)
@@ -3951,6 +3953,7 @@ function simReal() {
     (W.evHist ||= {})[ev.id] = { y, w: win.name };
     if (win.base != null) win.r = Math.round(win.r + ri(3, 8)); // 우승의 기세(시간이 지나면 원래 기량으로 돌아간다)
     if (ev.sp === 'cand') W.challenger = win.name;
+    if (ev.id !== 'olymp' && (ev.star >= 7 || ['cand', 'wcand', 'wcup', 'wwcup'].includes(ev.sp) || ev.star >= 6 && Math.random() < 0.35)) typeof pressEvent === 'function' && pressEvent('tourn', { ev: { ...ev, n: evDisp(ev).n }, win: win.name });
     if (ev.sp === 'wcand') W.wchallenger = win.name;
     if (ev.star >= 6 || ev.npc || ev.id === 'wjunior' || ev.id === 'korea_ch') news(`${evDisp(ev).n}: ${win.name} 우승`);
   }
@@ -3986,7 +3989,8 @@ function draftDue() {
 }
 function condTarget(p) { const x = (p.st / p.stMax) * 0.6 + (p.mt / p.mtMax) * 0.4; return x < 0.35 ? -2 : x < 0.5 ? -1 : x < 0.72 ? 0 : x < 0.88 ? 1 : 2; }
 function endWeek(code) {
-  W.p.peakOv = r1(Math.max(W.p.peakOv || 0, overall(W.p.stats)));   // 커리어 최고 능력치 평균(은퇴 후 다른 게임에 나올 때 잠재력이 된다)
+  W.p.peakOv = r1(Math.max(W.p.peakOv || 0, overall(W.p.stats)));
+  if (typeof pressWeekly === 'function') try { pressWeekly(); } catch (e) {}   // 커리어 최고 능력치 평균(은퇴 후 다른 게임에 나올 때 잠재력이 된다)
   const p = W.p, S = p.stats, aw = absWeek(), out = {};
   (W.map[W.year] ||= [])[W.week - 1] = code;
   // 돈
@@ -4697,6 +4701,7 @@ function finishTournament() {
   if (place <= 3) W.rec.podium++;
   if (!W.rec.best || t.star > W.rec.best.star || (t.star === W.rec.best.star && place < W.rec.best.place)) W.rec.best = { star: t.star, place, name: t.name, y: W.year };
   log(`${t.name} ${n}명 중 ${place}위 ${me.sc}/${t.rounds} (${sign0(rd)})${prize ? `, 상금 ${money(prize)}` : ''}${tb ? ` · ${tb}` : ''}`);
+  typeof pressEvent === 'function' && pressEvent('my_tourn', { t, place, n, sc: me.sc });
   news(`${t.name} ${n}명 중 ${place}위 (${me.sc}/${t.rounds})`);
   for (const [r, id] of [[1500, 'r1500'], [2000, 'r2000'], [2500, 'r2500'], [2700, 'r2700'], [2800, 'r2800']]) if (peak() >= r) gainAch(id);
   for (const [tr, tl] of TITLES.slice().reverse()) if (peak() >= tr && !W.rec.titles.includes(tl)) { W.rec.titles.push(tl); log(`칭호 획득: ${tl}`); news(`${tl} 칭호를 땄다`); gainAch(tl.toLowerCase()); if (tl === 'GM' && W.year <= 4) gainAch('gm4'); }
@@ -5056,6 +5061,139 @@ class Cast {
 }
 function fmtT(s) { s = Math.max(0, Math.round(s)); return s >= 60 ? `${Math.floor(s / 60)}분${s % 60 ? ' ' + (s % 60) + '초' : ''}` : `${s}초`; }
 
+
+// ===== 언론 · 커뮤니티 =====
+// 큰 일이 생기면 가상의 국내 매체가 기사를 내고, 가상의 체스 커뮤니티 '체스판'에 글과 댓글이 달린다.
+// 매체·커뮤니티 이름은 모두 가상이고, 한국 언론(…로 끊는 제목, 데이트라인, 기자 서명, 반응 버튼)과 커뮤니티(익명 닉, 추천, 줄임말) 형식만 따른다.
+// 실존 선수에게는 지어낸 발언을 붙이지 않고, 커뮤니티 반응도 중립·칭찬만 쓴다. 깎아내리는 말은 내 선수와 가상 선수에게만.
+const OUTLETS = [
+  { n: '체스통신', wire: true }, { n: '데일리스포츠' }, { n: '스포츠원' }, { n: '체스인사이드' }, { n: '오늘의보드' }
+];
+const REPORTERS = ['김민준', '이서연', '박지훈', '최유진', '정하늘', '강도윤', '윤지아', '한승우', '오세린', '임태경', '서지호', '문가은'];
+const NICKS = ['킹스인디언장인', 'e4가답이다', '체린이3년차', '시실리안러버', '나이트포크', '룩엔딩지옥', '폰스톰', '블리츠중독', '갬빗충', '런던빌런', '퀸사이드캐슬', '앙파상', '체크메이트각', '베를린장벽', '카로칸중독', '비숍페어', '스테일메이트', '오프닝암기왕', '타임트러블러', '중계만봄', '1600의벽', '프로모션'];
+const BOARDS = { kr: '국내 체스', world: '해외 체스', pp: '유망주', free: '자유' };
+const nick = () => Math.random() < 0.45 ? `ㅇㅇ(${ri(1, 223)}.${ri(1, 255)})` : pick(NICKS);
+const natKo = n => NAT_N[n === 'URS' ? 'RUS' : n] || n || '';
+const isRealName = n => !!LEGEND_BY[n] || W.rank.kr.some(x => x.real && x.name === n);
+function pressOf(name) { if (name === W.p.name) return { name, me: true, nat: W.p.nat, age: W.p.age, real: false }; const x = W.rank.wd.find(y => y.name === name) || (W.rank.pp || []).find(y => y.name === name) || W.rank.kr.find(y => y.name === name); return { name, nat: x?.nat || 'KOR', age: x?.age, real: !!(x?.real || isRealName(name)), legend: !!x?.legend, alum: !!x?.alum }; }
+function pushPress(item) {
+  W.press ||= { items: [], unread: 0, seq: 1 };
+  const P = W.press; item.id = P.seq++; item.y = W.year; item.w = W.week;
+  item.views ??= ri(300, 4000) * (item.big ? 4 : 1); item.up ??= item.type === 'news' ? ri(5, 80) * (item.big ? 3 : 1) : ri(3, 60) * (item.big ? 3 : 1);
+  P.items.unshift(item); if (P.items.length > 200) P.items.length = 200;
+  P.unread++;
+  return item;
+}
+function article(o) {
+  const out = o.outlet || pick(OUTLETS), rep = pick(REPORTERS), city = o.city || '서울';
+  const lead = out.wire ? `(${city}=${out.n}) ${rep} 기자 = ` : '';
+  return pushPress({ type: 'news', out: out.n, by: `${rep} 기자`, title: o.title, body: [lead + o.body[0], ...o.body.slice(1)], big: o.big, me: o.me, kind: o.kind,
+    react: { up: ri(10, 300) * (o.big ? 3 : 1), sad: ri(0, 15), angry: ri(0, 12) }, comments: (o.cmt || []).slice(0, 4).map(t => ({ n: `${pick(['체스', '보드', '킹', '퀸', '말판'])}***`, t, u: ri(1, 400) })) });
+}
+function post(o) {
+  return pushPress({ type: 'post', board: o.board, nick: nick(), title: o.title, body: o.body, big: o.big, me: o.me, kind: o.kind,
+    comments: shuffle(o.cmt.slice()).slice(0, ri(3, 6)).map(t => ({ n: nick(), t, u: ri(0, 120) })) });
+}
+// 반응 문구: 실존 선수에겐 칭찬·중립만
+const C_HYPE = ['ㄷㄷ 폼 미쳤다', '이건 진짜 역대급', '중계 보다가 소리 질렀다 ㅋㅋㅋ', '개추', 'ㄹㅇ 클래스가 다르다', '이 정도면 체스 붐 온다', '와 실화냐', '크 이 맛에 체스 본다'];
+const C_REAL = ['역시 클래스는 영원하다', '이 선수는 볼 때마다 감탄만 나옴', '대회 내내 흔들림이 없었음', '깔끔하게 잘 두더라', '역시 우승할 사람이 했네', '다음 대회도 기대된다'];
+const C_KOR = ['국뽕 차오른다', '한국 체스에 이런 날이 오네', '협회는 지원 좀 늘려라 제발', '방송에서 좀 다뤄 줬으면', '애들한테 체스 가르쳐야겠다 ㅋㅋ', '이제 한국도 체스 강국 소리 듣겠네'];
+const C_MILD = ['꾸준하네 ㅋㅋ', '다음엔 더 큰 대회 가자', '응원합니다', '성장 속도 좋다', '이 기세 그대로', '언젠간 국대 각'];
+const C_ME_BAD = ['이번 대회는 폼이 별로네', '오프닝 준비가 덜 된 느낌', '멘탈 관리가 관건일 듯', '그래도 아직 젊으니까 괜찮음', '한 대회로 판단하긴 이르다', '체력이 떨어진 거 아님?', '다음엔 반등하겠지'];
+const C_NPC_BAD = ['상대가 너무 강했음', '운도 좀 따랐지', '이건 좀 의외네', '배당 터졌다 ㅋㅋ'];
+// ----- 이벤트 -----
+function pressEvent(kind, d) {
+  try { PRESS_FN[kind] && PRESS_FN[kind](d); } catch (e) { /* 기사 하나 실패해도 게임은 계속 */ }
+}
+const PRESS_FN = {
+  // 큰 대회 결과(내가 안 나간 대회)
+  tourn({ ev, win }) {
+    const x = pressOf(win), n = ev.n, nat = natKo(x.nat), young = x.age && x.age <= 19, big = ev.star >= 7 || ['cand', 'wcand'].includes(ev.sp);
+    const head = pick([`${win}, ${n} 정상…${young ? `${x.age}세 돌풍` : `${nat} 체스 환호`}`, `'${n}' 패권은 ${win}에게`, `${n} 우승 ${win}…${big ? '세계 체스 판도 흔든다' : '시즌 상승세 이어가'}`]);
+    const body = [`${win}(${x.age ? x.age + '·' : ''}${nat})${josa(win, '이', '가')} ${n}에서 우승을 차지했다.`,
+      big ? '세계 최정상급 선수들이 총출동한 이번 대회에서 끝까지 선두를 지키며 이름값을 증명했다.' : '대회 내내 안정적인 경기 운영으로 상위권을 지켰다.'];
+    if (young) body.push(`${x.age}세의 나이로 거둔 우승이라 더욱 눈길을 끈다.`);
+    if (ev.sp === 'cand') body.push(`이로써 ${win}${josa(win, '은', '는')} 세계 선수권 도전권을 얻었다.`);
+    if (x.legend) body.push('같은 이름의 전설적인 선수를 떠올리게 하는 기풍으로 팬들 사이에서 화제다.');
+    article({ title: head, body, big, kind: 'tourn', city: ev.city, cmt: x.real ? C_REAL : [...C_HYPE, ...C_NPC_BAD] });
+    if (big || Math.random() < 0.35) post({ board: BOARDS.world, title: pick([`${win} ${n} 우승 ㄷㄷ`, `이번 ${n} 본 사람?`, `${n} 결과 정리.txt`]), body: `${win} 우승. ${young ? `나이가 ${x.age}세임 ㄷㄷ` : '중계 보는 내내 긴장감 미쳤음'}`, big, kind: 'tourn', cmt: x.real ? [...C_REAL, '역시 ㅋㅋ'] : [...C_HYPE, ...C_NPC_BAD] });
+  },
+  // 세계 선수권(NPC끼리)
+  champ({ win, lose, kept, women, score }) {
+    const x = pressOf(win), t = women ? '여자 세계 챔피언' : '세계 챔피언';
+    const title = kept ? `${win}, ${t} 타이틀 방어…${score}` : pick([`새 ${women ? "'체스 여제'" : "'체스 황제'"} 탄생…${win}, ${lose} 꺾고 ${t}`, `${win} ${t} 등극…${score}로 ${lose} 제압`]);
+    const body = [kept ? `${win}(${natKo(x.nat)})${josa(win, '이', '가')} 세계 선수권 매치에서 도전자 ${lose}${josa(lose, '을', '를')} ${score}로 꺾고 타이틀을 지켰다.` : `${win}(${x.age ? x.age + '·' : ''}${natKo(x.nat)})${josa(win, '이', '가')} 세계 선수권 매치에서 ${lose}${josa(lose, '을', '를')} ${score}로 누르고 새 ${t}에 올랐다.`,
+      kept ? '고비마다 정확한 수를 찾아내며 챔피언다운 경기 운영을 보여 줬다.' : '체스계의 왕좌가 바뀌는 순간이었다.'];
+    article({ title, body, big: true, kind: 'champ', cmt: x.real ? C_REAL : C_HYPE });
+    post({ board: BOARDS.world, title: kept ? `${win} 방어 성공 ㅋㅋ` : `새 챔피언 ${win} 실화냐`, body: kept ? '도전자도 잘했는데 결국 챔피언이 챔피언함' : '왕좌 바뀌었다. 시대가 넘어가는 느낌', big: true, kind: 'champ', cmt: x.real ? [...C_REAL, '역사적인 날'] : [...C_HYPE, '역사적인 날'] });
+    const rec = W.recs; if (!kept && rec && x.age && x.age < rec.youngChamp.age) { rec.youngChamp = { age: x.age, name: win }; PRESS_FN.record({ what: '최연소 세계 챔피언', who: win, val: `${x.age}세` }); }
+  },
+  // 내 대회 결과
+  my_tourn({ t, place, n, sc }) {
+    const p = W.p, me = p.name, kor = p.nat === 'KOR', big = t.star >= 5 || !!t.real, champ = t.real === 'wcm' && place === 1;
+    if (champ) {
+      article({ title: kor ? `${me}, 한국인 최초 체스 세계 챔피언…'새 역사 썼다'` : `${me}, 세계 체스 챔피언 등극…${p.age}세`, body: [`${me}(${p.age}세)${josa(me, '이', '가')} 세계 선수권 매치에서 승리하며 체스 세계 챔피언에 올랐다.`, kor ? '한국 체스 역사상 처음 있는 일이다.' : '체스계의 새 시대가 열렸다.', `${me}${josa(me, '은', '는')} 경기 뒤 "${pick(['아직 실감이 나지 않는다', '응원해 주신 모든 분께 이 영광을 돌린다', '꿈꿔 왔던 순간이 현실이 됐다'])}"고 말했다.`], big: true, me: true, kind: 'my', cmt: kor ? [...C_KOR, ...C_HYPE] : C_HYPE });
+      post({ board: BOARDS.kr, title: `${me} 세계 챔피언 먹었다 실화냐`, body: '울면서 중계 봤다 진짜', big: true, me: true, kind: 'my', cmt: [...C_KOR, ...C_HYPE] });
+      return;
+    }
+    if (place === 1 && (big || t.star >= 3)) {
+      article({ title: pick([`${me}, ${t.name} 정상…${sc}점`, `${p.age}세 ${me}, ${t.name} 우승`, kor && big ? `${me}, ${t.name} 제패…'한국 체스 새 역사'` : `${me} ${t.name} 우승…상승세 이어가`]),
+        body: [`${me}(${p.age}세)${josa(me, '이', '가')} ${t.name}에서 ${n}명 가운데 1위에 올랐다. 최종 점수는 ${sc}점이다.`, big ? '쟁쟁한 강자들이 나선 대회에서 거둔 성과라 의미가 크다.' : '꾸준히 실력을 끌어올리고 있다는 평가다.', `${me}${josa(me, '은', '는')} "${pick(['준비한 만큼 결과가 나와 기쁘다', '다음 목표는 더 큰 무대다', '한 판 한 판 집중한 덕분', '응원해 주신 분들께 감사드린다'])}"고 소감을 밝혔다.`], big, me: true, kind: 'my', city: t.city, cmt: big ? (kor ? [...C_KOR, ...C_HYPE] : C_HYPE) : C_MILD });
+      if (big || Math.random() < 0.5) post({ board: BOARDS.kr, title: pick([`${me} 이번에도 우승했네 ㅋㅋ`, `${me} ${t.name} 우승 ㄷㄷ`, `오늘 ${me} 경기 본 사람`]), body: big ? '이제 진짜 세계급 아님?' : '요즘 폼 괜찮네', big, me: true, kind: 'my', cmt: big ? [...C_HYPE, ...(kor ? C_KOR : []), '이대로만 가자'] : [...C_MILD, '상대가 좀 약하긴 했음'] });
+    } else if (big && place > n / 2) {
+      post({ board: BOARDS.kr, title: pick([`${me} 이번 대회 왜 이럼?`, `${me} ${t.name} ${place}위…`, `${me} 슬럼프인가`]), body: `${n}명 중 ${place}위. 기대했는데 아쉽다`, me: true, kind: 'my', cmt: C_ME_BAD });
+    } else if (big && place <= 3) {
+      article({ title: `${me}, ${t.name} ${place}위…강호들 사이 존재감`, body: [`${me}${josa(me, '이', '가')} ${t.name}에서 ${place}위를 차지했다.`, '정상급 선수들과의 대결에서도 밀리지 않는 모습을 보였다.'], me: true, kind: 'my', city: t.city });
+    }
+  },
+  // 내 레이팅 이정표·국내 기록
+  my_mile({ m, natRec }) {
+    const p = W.p, me = p.name, kor = p.nat === 'KOR';
+    const lab = m >= 2700 ? '세계 최정상권' : m >= 2600 ? '세계 상위권' : m >= 2500 ? '그랜드마스터급' : m >= 2400 ? '인터내셔널 마스터급' : m >= 2200 ? '마스터급' : '국내 상위권';
+    article({ title: natRec ? `${me}, ${natKo(p.nat)} 체스 최고 레이팅 경신…${m}` : `${me}, 레이팅 ${m} 돌파…${lab} 진입`, body: [`${me}(${p.age}세)의 클래시컬 레이팅이 ${m}을 넘어섰다.`, natRec ? `${natKo(p.nat)} 선수 가운데 가장 높은 레이팅이다.` : `${lab} 선수로 발돋움했다는 평가다.`], big: natRec || m >= 2600, me: true, kind: 'my', cmt: natRec || m >= 2500 ? (kor ? [...C_KOR, ...C_HYPE] : C_HYPE) : C_MILD });
+    if (natRec || m >= 2400) post({ board: BOARDS.kr, title: natRec ? `${me} 국내 최고 레이팅 찍음 ㄷㄷ` : `${me} ${m} 넘었네`, body: '성장 속도 미쳤다', me: true, kind: 'my', cmt: natRec || m >= 2500 ? [...C_HYPE, ...(kor ? C_KOR : [])] : [...C_MILD, ...C_HYPE.slice(0, 3)] });
+  },
+  // 역대급 유망주 등장
+  prodigy({ x, debut }) {
+    const nat = natKo(x.nat), dom = x.nat === W.p.nat;
+    const title = debut ? `${x.age}세 ${x.name}, 세계 무대 데뷔…${nat} 체스 '괴물 신인'` : pick([`${x.age}세에 레이팅 ${x.r}…${nat}서 '역대급 유망주' 등장`, `${nat}의 ${x.age}세 ${x.name}, 체스계 놀라게 한 재능`]);
+    article({ title, body: [`${nat}의 ${x.age}세 유망주 ${x.name}${josa(x.name, '이', '가')} ${debut ? `레이팅 ${isF(x) ? 2400 : 2500}을 넘기며 세계 무대에 이름을 올렸다` : `레이팅 ${x.r}을 기록하며 체스계의 주목을 받고 있다`}.`, '또래 선수들과는 차원이 다른 성장 속도라는 평가가 나온다.', ...(x.alum ? ['어디서 본 듯한 이름에 체스 팬들의 관심도 쏠리고 있다.'] : [])], big: !debut, kind: 'pp', cmt: [...C_HYPE, '벌써부터 무섭다'] });
+    post({ board: BOARDS.pp, title: pick([`${x.age}살이 ${x.r} 실화냐`, `${x.name} 이 애 뭐임?`, `${nat} 유망주 ${x.name} 근황`]), body: dom ? '우리나라에서 이런 애가 나오네' : '나중에 무조건 탑 텐 들어갈 듯', kind: 'pp', cmt: [...C_HYPE, '아직 어리니까 지켜봐야 함', '10년 뒤 세계 챔피언 각', ...(dom ? C_KOR : [])] });
+  },
+  // 기록 경신
+  record({ what, who, val, prev }) {
+    const x = pressOf(who);
+    article({ title: `${who}, ${what} 기록 경신…${val}`, body: [`${who}${josa(who, '이', '가')} ${what} 기록을 새로 썼다. 새 기록은 ${val}${josa(val, '이다', '다')}.`, prev ? `종전 기록은 ${prev}${josa(prev, '이었다', '였다')}.` : '체스 역사에 남을 기록이다.'], big: true, me: x.me, kind: 'rec', cmt: x.real ? C_REAL : C_HYPE });
+    post({ board: x.me ? BOARDS.kr : BOARDS.world, title: `${what} 기록 깨졌다 ㄷㄷ`, body: `${who} ${val}`, big: true, me: x.me, kind: 'rec', cmt: x.real ? [...C_REAL, '역사의 현장'] : [...C_HYPE, '역사의 현장', ...(x.me && W.p.nat === 'KOR' ? C_KOR : [])] });
+  }
+};
+// 매주 기록·이정표 점검
+function pressWeekly() {
+  const p = W.p, r = p.ratings.c;
+  W.recs ||= { high: { r: Math.max(...W.rank.wd.map(x => x.r)), name: W.rank.wd.slice().sort((a, b) => b.r - a.r)[0].name }, youngChamp: { age: 18, name: '구케시 도마라주' }, young2700: (() => { const L = W.rank.wd.filter(x => x.r >= 2700 && x.age); const y = L.reduce((a, b) => b.age < a.age ? b : a, { age: 99, name: '' }); return { age: y.age, name: y.name }; })(), lastHigh: 0 };
+  const R = W.recs;
+  p.miles ||= {};
+  for (const m of [2000, 2200, 2400, 2500, 2600, 2700, 2800]) if (r >= m && !p.miles[m]) { p.miles[m] = W.year; if (m >= 2200) PRESS_FN.my_mile({ m }); }
+  // 국내 최고 레이팅(실제 국내 1위를 넘으면)
+  const natTop = Math.max(...W.rank.kr.filter(x => !x.me).map(x => x.r), ...W.rank.wd.filter(x => natOf(x) === p.nat).map(x => x.r));
+  if (!p.miles.natRec && r > natTop && r >= 2200) { p.miles.natRec = W.year; PRESS_FN.my_mile({ m: r, natRec: true }); }
+  // 역대 최고 레이팅(8주에 한 번까지)
+  const all = [...W.rank.wd, { name: p.name, r, age: p.age, me: true }];
+  const top = all.reduce((a, b) => b.r > a.r ? b : a);
+  if (top.r >= R.high.r + 5 && absWeek() - (R.lastHigh || 0) >= 8) { const prev = `${R.high.r}(${R.high.name})`; R.high = { r: top.r, name: top.name }; R.lastHigh = absWeek(); PRESS_FN.record({ what: '역대 최고 레이팅', who: top.name, val: String(top.r), prev }); }
+  else if (top.r > R.high.r) R.high = { r: top.r, name: top.name };
+  // 최연소 2700
+  for (const x of all) if (x.r >= 2700 && x.age && x.age < R.young2700.age) { PRESS_FN.record({ what: '최연소 레이팅 2700', who: x.name, val: `${x.age}세`, prev: R.young2700.age < 99 ? `${R.young2700.age}세` : null }); R.young2700 = { age: x.age, name: x.name }; }
+}
+// 새 유소년·세계 무대 데뷔
+// 한 해에 가장 눈에 띄는 유망주 2명까지만 기사로 낸다(나이에 비해 레이팅이 높을수록)
+function pressProspects(news2) {
+  const score = x => x.r - x.age * 90;
+  const pro = news2.filter(x => !x.debut && x.age <= 13 && x.r >= 2300).sort((a, b) => score(b) - score(a)).slice(0, 2);
+  const deb = news2.filter(x => x.debut && x.age <= 15).sort((a, b) => score(b) - score(a)).slice(0, 1);
+  for (const x of pro) PRESS_FN.prodigy({ x });
+  for (const x of deb) PRESS_FN.prodigy({ x, debut: true });
+}
 
 // ===== 사람 같은 엔진: Maia-3(수 선택) + Stockfish 19(평가) =====
 // Maia-3 러너는 업스트림 CSSLab/maia3의 토큰화·수 사전을 그대로 따라 새로 작성했다(AGPL-3.0).
@@ -5464,7 +5602,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.28</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.29</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -5562,10 +5700,37 @@ function careerMap() {
   return `<div class="panel"><div class="row sp"><b>커리어 지도</b><span class="xs mute">${W.year}년차 주간 활동</span></div><div class="map" style="margin:10px 0">${Array.from({ length: 52 }, (_, i) => `<span class="${m[i] ? 'm' + m[i] : ''}${i + 1 === W.week ? ' mNow' : ''}"></span>`).join('')}</div>
     <div class="row xs">${[['M', '대회'], ['C', '모임'], ['J', '알바'], ['T', '훈련'], ['R', '휴식'], ['A', '복무']].map(([k, n]) => `<span class="row" style="gap:4px"><span class="m${k}" style="width:10px;height:10px;border-radius:3px;display:inline-block"></span>${n}</span>`).join('')}</div></div>`;
 }
+// ----- 언론 · 커뮤니티 -----
+function pressHome() {
+  const P = W.press, items = P ? P.items.filter(x => x.type === 'news').slice(0, 2) : [];
+  return `<button class="panel pick" style="text-align:left" data-a="go" data-v="press"><div class="row sp"><b class="gold sm">언론 · 커뮤니티</b>${P && P.unread ? `<span class="chip bad">새 글 ${P.unread}</span>` : '<span class="xs mute">보기</span>'}</div>${items.length ? items.map(x => `<div class="sm ell" style="margin-top:6px">${x.big ? '<b class="badc">[주요]</b> ' : ''}${esc(x.title)}</div>`).join('') : '<div class="xs mute" style="margin-top:6px">아직 기사가 없어요. 큰 대회나 기록이 나오면 기사와 커뮤니티 글이 올라와요.</div>'}</button>`;
+}
+const pressWhen = x => `${x.y}년 ${x.w}주차`;
+V.press = () => {
+  const P = W.press || { items: [] }, tab = UI.tmp.ptab || 'news', mine = !!UI.tmp.pmine;
+  if (P.unread) P.unread = 0;
+  const L = P.items.filter(x => x.type === tab && (!mine || x.me));
+  return `${hud()}<div class="pad grid"><h2 class="t">언론 · 커뮤니티</h2>
+  <div class="row nw" style="background:var(--p1);border-radius:14px;padding:5px;border:1px solid var(--line)">${[['news', '기사'], ['post', '커뮤니티 · 체스판']].map(([k, n]) => `<button class="btn ${tab === k ? 'go' : 'ghost'}" style="flex:1;min-height:40px;border:0" data-a="ptab" data-v="${k}">${n}</button>`).join('')}</div>
+  <div class="row sp"><span class="xs mute">${tab === 'news' ? '매체 이름은 모두 가상이에요.' : '가상의 체스 커뮤니티 \'체스판\''}</span><button class="fbtn ${mine ? 'on' : ''}" style="padding:4px 10px;width:auto;flex:0 0 auto;white-space:nowrap" data-a="pmine">내 소식만</button></div>
+  ${L.length ? L.map(x => tab === 'news' ? `<button class="panel pick" style="text-align:left" data-a="pread" data-v="${x.id}"><div class="xs mute">${esc(x.out)} · ${pressWhen(x)}</div><b class="sm" style="display:block;margin-top:4px;line-height:1.45">${x.big ? '<span class="badc">[주요]</span> ' : ''}${esc(x.title)}</b><div class="xs mute ell" style="margin-top:4px">${esc(x.body[0])}</div></button>`
+    : `<button class="panel pick" style="text-align:left;padding:10px 12px" data-a="pread" data-v="${x.id}"><div class="row sp xs mute"><span>[${esc(x.board)}] ${esc(x.nick)}</span><span>${pressWhen(x)}</span></div><div class="sm" style="margin-top:4px">${esc(x.title)} <b class="badc">[${x.comments.length}]</b></div><div class="xs mute" style="margin-top:2px">조회 ${x.views.toLocaleString()} · 추천 ${x.up}</div></button>`).join('')
+    : '<div class="panel sm mute">아직 글이 없어요.</div>'}
+  <button class="btn w" data-a="home">돌아가기</button></div>`;
+};
+function pressDetail(x) {
+  if (x.type === 'news') return `<div class="xs mute">${esc(x.out)} · ${pressWhen(x)}</div><h3 style="font-size:20px;line-height:1.4;margin:6px 0">${esc(x.title)}</h3><div class="xs mute" style="margin-bottom:10px">${esc(x.by)}</div>${x.body.map(t => `<p class="sm" style="line-height:1.7;margin:0 0 8px">${esc(t)}</p>`).join('')}
+    <div class="row" style="gap:6px;margin:10px 0">${[['추천해요', x.react.up], ['슬퍼요', x.react.sad], ['화나요', x.react.angry]].map(([n, v]) => `<span class="chip">${n} ${v}</span>`).join('')}</div>
+    ${x.comments.length ? `<div class="panel" style="padding:8px 12px"><b class="xs">댓글 ${x.comments.length}</b>${x.comments.map(c => `<div class="sm" style="margin-top:6px"><span class="xs mute">${esc(c.n)}</span><div>${esc(c.t)}</div><div class="xs mute">👍 ${c.u}</div></div>`).join('')}</div>` : ''}<button class="btn w" style="margin-top:10px" data-a="closeSheet">닫기</button>`;
+  return `<div class="xs mute">체스판 · ${esc(x.board)} 게시판</div><h3 style="font-size:19px;line-height:1.4;margin:6px 0">${esc(x.title)}</h3><div class="row sp xs mute"><span>${esc(x.nick)}</span><span>${pressWhen(x)} · 조회 ${x.views.toLocaleString()}</span></div>
+    <p class="sm" style="line-height:1.7;margin:12px 0">${esc(x.body)}</p><div style="text-align:center;margin:8px 0"><span class="chip g">추천 ${x.up}</span></div>
+    <div class="panel" style="padding:8px 12px"><b class="xs">댓글 ${x.comments.length}</b>${x.comments.map(c => `<div class="sm" style="margin-top:7px;border-top:1px solid var(--line);padding-top:6px"><div class="row sp xs mute"><span>${esc(c.n)}</span><span>추천 ${c.u}</span></div><div>${esc(c.t)}</div></div>`).join('')}</div><button class="btn w" style="margin-top:10px" data-a="closeSheet">닫기</button>`;
+}
 V.home = () => {
   const nw = W.news.slice(0, 4);
   return `${hud()}<div class="pad grid" style="padding-bottom:90px"><div class="row sp"><h2 style="font-size:24px">${W.year}년 ${W.week}주차</h2></div>
   <div class="grid g3" style="gap:6px"><button class="btn" data-a="go" data-v="repview">오프닝 레퍼토리</button><button class="btn" data-a="go" data-v="rank">세계 · 국내 랭킹</button><button class="btn" data-a="go" data-v="stats">통계 · 업적</button></div>
+  ${pressHome()}
   <div class="panel"><b class="gold sm">소식</b>${nw.length ? nw.map(n => `<div class="row sp sm nw" style="margin-top:6px"><span>• ${esc(n.t)}</span><span class="xs mute" style="white-space:nowrap">${n.y}년 ${n.w}주차</span></div>`).join('') : '<div class="xs mute" style="margin-top:4px">아직 소식이 없다</div>'}</div>
   ${infoBody()}${careerMap()}
   <div class="panel"><b>커리어 기록</b><div class="log">${W.log.slice(0, 40).map(l => `<div><span class="xs gold">${l.y}년 ${l.w}주차</span> ${esc(l.t)}</div>`).join('')}</div></div></div>
@@ -6122,6 +6287,9 @@ const A = {
   play() { const n = preNews(); save(); if (n) { UI.tmp = { news: n }; go('news'); } else startMatch(); },
   startM() { startMatch(); },
   pcard(v) { const x = rankingView(UI.tmp.rk || 'wd').find(y => y.name === v); if (x) showSheet(pcardHtml(x)); },
+  ptab(k) { UI.tmp.ptab = k; render(); },
+  pmine() { UI.tmp.pmine = !UI.tmp.pmine; render(); },
+  pread(id) { const x = (W.press?.items || []).find(y => y.id === +id); if (x) showSheet(pressDetail(x)); },
   closeSheet() { document.getElementById('sheet')?.remove(); },
   license() { go('license'); },
   watch(i) { const g = featuredGames()[+i]; if (!g) return; const ew = worldEntry(g.w), eb = worldEntry(g.b); startWatch({ title: g.title, sub: g.sub, tc: g.tc, ents: [ew, eb], region: g.region, back: UI.view, stakes: g.key === 'dream' ? '순위와 상관없이 실력만 겨루는 특별 대국입니다.' : '' }); },
@@ -6160,7 +6328,7 @@ function boot(d) {
   render();
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
-window.__game = { get W() { return W; }, setTune(o) { Object.assign(AI.TUNE, o); }, get UI() { return UI; }, makeTournament, absWeek, sim: { gameAcc, Match, AI, worldEntry, fighterNpc, mkWorld, LEGENDS } };
+window.__game = { get W() { return W; }, dbg: { simReal, pressWeekly, PRESS_FN, driftRankings, npcTitleMatch, setWeek: w => { W.week = w; } }, setTune(o) { Object.assign(AI.TUNE, o); }, get UI() { return UI; }, makeTournament, absWeek, sim: { gameAcc, Match, AI, worldEntry, fighterNpc, mkWorld, LEGENDS } };
 
 }
 </script>
