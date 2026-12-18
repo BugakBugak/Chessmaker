@@ -91,6 +91,7 @@ tr.me td{background:#ffc84726;font-weight:700}
 .cbg{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px;border-radius:50%;color:#fff;font-weight:800;font-size:11px;line-height:1;box-shadow:0 1px 3px #0007;letter-spacing:-.5px}.cbg.bd{position:absolute;z-index:3;pointer-events:none;border:1.5px solid #fff}
 html,body{overscroll-behavior-y:contain}
 .alloc{border-top:1px solid #ffffff12}.alloc summary{list-style:none;display:flex;gap:8px;align-items:center;padding:10px 2px;cursor:pointer;min-height:44px}.alloc summary b:first-child{flex:1}.arow{display:grid;grid-template-columns:1fr auto 40px 40px;gap:6px;align-items:center;padding:3px 2px}.arow .fbtn{width:40px;height:36px;font-size:18px;color:var(--ink)}.arow .fbtn:disabled{opacity:.3}
+.slotg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;background:var(--p1);border-radius:14px;padding:5px;border:1px solid var(--line)}.slotg .btn{min-height:40px;padding:0;position:relative;border:0}.slotg .btn.used:not(.go){color:var(--ink)}.sdot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ok)}.sdot.end{background:var(--gold)}
 .natg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.natg .fbtn{width:auto;min-width:0;height:auto;min-height:34px;padding:7px 2px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mvb{background:none;border:0;color:inherit;font:inherit;padding:1px 3px;border-radius:4px;cursor:pointer}.mvb.on{background:#ffc84733;outline:1px solid var(--gold)}
 .clst td,.clst th{padding:4px 6px}.clst td.num,.clst th:not(:first-child){text-align:center}
@@ -1876,7 +1877,8 @@ if (typeof define !== 'undefined')
   define(function() {
     return Chess
   })
-</script>
+
+var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",n="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$",e={};function t(r,o){if(!e[r]){e[r]={};for(var n=0;n<r.length;n++)e[r][r.charAt(n)]=n}return e[r][o]}var i={compressToBase64:function(r){if(null==r)return"";var n=i._compress(r,6,function(r){return o.charAt(r)});switch(n.length%4){default:case 0:return n;case 1:return n+"===";case 2:return n+"==";case 3:return n+"="}},decompressFromBase64:function(r){return null==r?"":""==r?null:i._decompress(r.length,32,function(n){return t(o,r.charAt(n))})},compressToUTF16:function(o){return null==o?"":i._compress(o,15,function(o){return r(o+32)})+" "},decompressFromUTF16:function(r){return null==r?"":""==r?null:i._decompress(r.length,16384,function(o){return r.charCodeAt(o)-32})},compressToUint8Array:function(r){for(var o=i.compress(r),n=new Uint8Array(2*o.length),e=0,t=o.length;e<t;e++){var s=o.charCodeAt(e);n[2*e]=s>>>8,n[2*e+1]=s%256}return n},decompressFromUint8Array:function(o){if(null==o)return i.decompress(o);for(var n=new Array(o.length/2),e=0,t=n.length;e<t;e++)n[e]=256*o[2*e]+o[2*e+1];var s=[];return n.forEach(function(o){s.push(r(o))}),i.decompress(s.join(""))},compressToEncodedURIComponent:function(r){return null==r?"":i._compress(r,6,function(r){return n.charAt(r)})},decompressFromEncodedURIComponent:function(r){return null==r?"":""==r?null:(r=r.replace(/ /g,"+"),i._decompress(r.length,32,function(o){return t(n,r.charAt(o))}))},compress:function(o){return i._compress(o,16,function(o){return r(o)})},_compress:function(r,o,n){if(null==r)return"";var e,t,i,s={},u={},a="",p="",c="",l=2,f=3,h=2,d=[],m=0,v=0;for(i=0;i<r.length;i+=1)if(a=r.charAt(i),Object.prototype.hasOwnProperty.call(s,a)||(s[a]=f++,u[a]=!0),p=c+a,Object.prototype.hasOwnProperty.call(s,p))c=p;else{if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++),s[p]=f++,c=String(a)}if(""!==c){if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++)}for(t=2,e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;for(;;){if(m<<=1,v==o-1){d.push(n(m));break}v++}return d.join("")},decompress:function(r){return null==r?"":""==r?null:i._decompress(r.length,32768,function(o){return r.charCodeAt(o)})},_decompress:function(o,n,e){var t,i,s,u,a,p,c,l=[],f=4,h=4,d=3,m="",v=[],g={val:e(0),position:n,index:1};for(t=0;t<3;t+=1)l[t]=t;for(s=0,a=Math.pow(2,2),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 2:return""}for(l[3]=c,i=c,v.push(c);;){if(g.index>o)return"";for(s=0,a=Math.pow(2,d),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(c=s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 2:return v.join("")}if(0==f&&(f=Math.pow(2,d),d++),l[c])m=l[c];else{if(c!==h)return null;m=i+i.charAt(0)}v.push(m),l[h++]=i+m.charAt(0),i=m,0==--f&&(f=Math.pow(2,d),d++)}}};return i}();"function"==typeof define&&define.amd?define(function(){return LZString}):"undefined"!=typeof module&&null!=module?module.exports=LZString:"undefined"!=typeof angular&&null!=angular&&angular.module("LZString",[]).factory("LZString",function(){return LZString});</script>
 <script>
 {
 // ===== 게임 데이터 =====
@@ -3492,7 +3494,7 @@ function startRep(traits) {
   if (traits.includes('london')) r.push('london');
   return r;
 }
-function newCareer({ name, pers, traits, stats, gender, nat, pot }) {
+function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   const T = traits.map(traitOf);
   const stMax = 100 + T.reduce((a, t) => a + (t.stMax || 0), 0);
   const mtMax = 100 + T.reduce((a, t) => a + (t.mtMax || 0), 0);
@@ -3517,7 +3519,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot }) {
   };
   W.p.hadDebt = W.p.debt > 0;
   rollGrowth(W.p);
-  makeRankings();
+  makeRankings(alumni);
   log(`${name}, 16살에 체스 선수의 길을 걷기 시작했다.`);
   fillCalendar();
   return W;
@@ -3544,6 +3546,7 @@ function legendStrat(x) {
 }
 // NPC 특성: 레전드는 알려진 기풍대로, 나머지는 공격성에 맞춰 0~2개
 function npcTraits(x) {
+  if (x.alum) return (x.tr || []).slice();
   if (LEG_TRAITS[x.name]) return LEG_TRAITS[x.name].slice();
   if (x.krReal) return []; // 기풍 기록이 없는 국내 실명 선수는 특성을 붙이지 않는다
   const st = STYLE_MAP[x.style] || 'bal', h = hashN(x.name || '', 77), h2 = hashN(x.name || '', 78);
@@ -3636,9 +3639,19 @@ function legendProspect(L) {
   while (x.age < 21 && protoCurve(x) < 2000) x.age++;
   setPros(x); return x;
 }
-// 아직 등장하지 않은 레전드 중 올해 차례인 선수
+// 은퇴한 내 선수를 유망주로: 이름·성별·국적과 특성, 잠재력만 이어받고 나머지(기풍·전성기 나이·실현 정도)는 새로 정한다
+function alumniProspect(a) {
+  const P = r1(clamp(+a.pot || 70, 40, 100)), realize = clamp(0.985 + gauss() * 0.015, 0.95, 1), v = Math.random();
+  const type = v < 0.3 ? 'early' : v < 0.7 ? 'norm' : 'late', peakAge = type === 'early' ? ri(19, 22) : type === 'late' ? ri(30, 33) : ri(24, 29);
+  const x = { name: a.name, nat: a.nat || 'KOR', g: a.g === 'F' ? 'F' : 'M', cat: a.g === 'F' ? 'W' : 'N', style: pick(['bal', 'bal', 'agg', 'solid', 'sharp', 'safe', 'xagg', 'simple']), tr: (a.traits || []).slice(),
+    alum: true, real: false, pot: P, peak: ratingOfLevel(P * realize), peakAge, type, curve: 'p', age: 12, rookie: true };
+  while (x.age < 21 && protoCurve(x) < 2000) x.age++;
+  setPros(x); return x;
+}
+// 아직 등장하지 않은 레전드·내 선수 출신 중 올해 차례인 선수
 function legendArrivals() {
   const out = [];
+  for (const q of W.alumQ || []) if (!q.done && q.y <= W.year) { q.done = true; const x = alumniProspect(q.a); W.rank.pp.push(x); out.push(x); }
   for (const q of W.legQ || []) if (!q.done && q.y <= W.year) { q.done = true; const L = LEGEND_BY[q.name]; if (!L) continue; const x = legendProspect(L); W.rank.pp.push(x); out.push(x); }
   if (out.length) news(`새 유소년 등장: ${out.map(x => `${x.name}(${x.age}세)`).join(', ')}`);
 }
@@ -3652,12 +3665,12 @@ function yearProspects() {
   const out = [];
   for (const x of W.rank.pp) { x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 18; if (x.age < x.peakAge) x.peak = Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * (x.legend ? 6 : 10))); setPros(x);
     if (x.r >= (isF(x) ? 2400 : 2500)) { out.push(x); W.rank.wd.push(x); if (x.age <= 17) news(`${NAT_N[x.nat] || x.nat}의 ${x.age}세 ${x.name}, 세계 무대에 등장`); }
-    else if (x.age >= 22 && !x.legend) out.push(x); }
+    else if (x.age >= 22 && !x.legend && !x.alum) out.push(x); }
   W.rank.pp = W.rank.pp.filter(x => !out.includes(x));
   for (let i = 0; i < PROS_PER_YEAR; i++) { const x = prospect(); if (x) W.rank.pp.push(x); }
   legendArrivals();
   // 세계 무대의 유망주 출신 중 기량이 떨어져 2400 아래로 내려가면 은퇴
-  for (const x of W.rank.wd.filter(y => y.curve === 'p' && !y.legend && y.r < (isF(y) ? 2300 : 2400) && y.age >= 24)) { W.rank.wd.splice(W.rank.wd.indexOf(x), 1); W.rank.retired.push({ name: x.name, age: x.age, y: W.year }); }
+  for (const x of W.rank.wd.filter(y => y.curve === 'p' && !y.legend && !y.alum && y.r < (isF(y) ? 2300 : 2400) && y.age >= 24)) { W.rank.wd.splice(W.rank.wd.indexOf(x), 1); W.rank.retired.push({ name: x.name, age: x.age, y: W.year }); }
 }
 // 세계 랭킹을 채우는 가상의 그랜드마스터
 function filler() {
@@ -3678,7 +3691,7 @@ function makeKr() {
   return kr.sort((a, b) => b.r - a.r);
 }
 function pickWChamp() { const L = womenList(); if (!L.length) return; W.rank.wchamp = pick(L.slice(0, 4)).name; }
-function makeRankings() {
+function makeRankings(alumni) {
   // 현역 선수 + 가상 그랜드마스터로 세계 랭킹을 꾸리고, 과거 레전드는 언제 태어날지 정해 둔다
   const wd = [...LEGENDS.filter(isActiveLeg).map(mkWorld), ...Array.from({ length: 70 }, () => filler())].sort((a, b) => b.r - a.r);
   const kr = makeNatList(myNat());
@@ -3687,6 +3700,9 @@ function makeRankings() {
   W.legQ = shuffle(LEGENDS.filter(x => !isActiveLeg(x)).map(x => x.name)).map((name, i) => ({ name, y: i < 12 ? 0 : ri(1, 24) }));
   seedProspects();
   for (const q of W.legQ.filter(q => q.y === 0)) { q.done = true; const x = legendProspect(LEGEND_BY[q.name]); x.age = Math.min(19, x.age + ri(0, 5)); setPros(x); W.rank.pp.push(x); }
+  // 다른 슬롯에서 은퇴한 내 선수들: 60% 확률로 이 세계에 유망주로 태어난다(시기는 무작위, 특성과 잠재력만 물려받는다)
+  W.alumQ = (alumni || []).filter(a => a && a.name && Math.random() < 0.6).map(a => ({ a, y: Math.random() < 0.25 ? 0 : ri(1, 24) }));
+  for (const q of W.alumQ.filter(q => q.y === 0)) { q.done = true; const x = alumniProspect(q.a); x.age = Math.min(19, x.age + ri(0, 5)); setPros(x); W.rank.pp.push(x); }
   pickWChamp();
   news(`현 세계 챔피언은 ${ch.name}`);
   log(`현역 선수들이 뛰는 세계. 과거의 레전드는 이 세계에서 아직 태어나지 않았고, 언젠가 유소년으로 나타난다. 세계 챔피언은 ${ch.name}.`);
@@ -5301,9 +5317,22 @@ const SND = { on: (() => { try { return localStorage.getItem('csim_snd') !== '0'
       else if (k === 'good') [659, 880].forEach((f, i) => this.tone(t + i * 0.09, f, 0.25, 0.1));
     } catch (e) {}
   } };
-function loadSlots() { try { const s = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(s) ? s : [null, null, null]; } catch (e) { return [null, null, null]; } }
-function writeSlots(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
-function save() { if (UI.slot === null || !W) return; const s = loadSlots(); s[UI.slot] = W; writeSlots(s); }
+// ----- 저장: 슬롯 20개. 슬롯마다 따로 압축해 저장하고(lz-string), 시작 화면은 요약 목록만 읽는다 -----
+const SLOTS = 20, SKEY = i => `${KEY}-s${i}`, IKEY = `${KEY}-idx`;
+// 은퇴한 커리어는 다른 게임에 유망주로 나올 수 있어서 이름·성별·국적·특성·잠재력을 요약에 남긴다
+function slotSummary(w) { if (!w) return null; const p = w.p; return { name: p.name, r: p.ratings.c, year: w.year, week: w.week, age: p.age, ended: !!w.ended, alum: w.ended ? { name: p.name, g: p.gender || 'M', nat: p.nat || 'KOR', traits: (p.traits || []).slice(), pot: p.pot ?? ratingPot(Math.max(p.ratings.c, ...(w.hist || []).map(h => h.r || 0))) } : null }; }
+function readIndex() { try { const a = JSON.parse(localStorage.getItem(IKEY)); if (Array.isArray(a)) return [...a, ...Array(SLOTS).fill(null)].slice(0, SLOTS); } catch (e) {} return Array(SLOTS).fill(null); }
+function readSlot(i) { try { const s = localStorage.getItem(SKEY(i)); if (!s) return null; return JSON.parse(s[0] === '{' ? s : LZString.decompressFromUTF16(s)); } catch (e) { return null; } }
+function writeSlot(i, w) {
+  const idx = readIndex();
+  try { if (w) localStorage.setItem(SKEY(i), LZString.compressToUTF16(JSON.stringify(w))); else localStorage.removeItem(SKEY(i)); idx[i] = slotSummary(w); localStorage.setItem(IKEY, JSON.stringify(idx)); return true; }
+  catch (e) { toast('저장 공간 부족', '브라우저 저장 공간이 가득 찼어요. 안 쓰는 슬롯을 지워 주세요.', 'bad'); return false; }
+}
+// 예전 저장(슬롯 3개를 한 번에 담던 방식)을 옮긴다
+(function moveOldSlots() { try { const old = JSON.parse(localStorage.getItem(KEY)); if (!Array.isArray(old)) return; old.forEach((w, i) => { if (w) writeSlot(i, w); }); localStorage.removeItem(KEY); } catch (e) {} })();
+function loadSlots() { return readIndex(); }
+function save() { if (UI.slot === null || !W) return; writeSlot(UI.slot, W); }
+function alumniList() { return readIndex().filter(s => s && s.ended && s.alum).map(s => s.alum); }
 const AREA_N = Object.fromEntries(AREAS.map(a => [a.k, a.n]));
 const AC = k => `var(--${k})`;
 const f1 = n => (Math.round(n * 10) / 10).toFixed(1);
@@ -5421,16 +5450,17 @@ V.title = () => {
   <div class="gold b" style="letter-spacing:.2em;margin:10px 0 6px;font-size:14px">— 체스 선수 키우기 —</div><div class="sm mute" style="margin-bottom:16px">현역 선수들과, 이 세계에 새로 태어난 레전드 유망주들</div>
   <div class="row" style="justify-content:center;gap:6px 14px;margin-bottom:18px">${[['훈련', '분야를 정해 성장'], ['대국', '능력치대로 둔다'], ['복기', '패배도 경험']].map(([a, b], i) => `${i ? '<span class="mute">—</span>' : ''}<div style="text-align:left"><div class="gold b">${a}</div><div class="xs mute">${b}</div></div>`).join('')}</div>
   <div style="max-width:300px;margin:0 auto 20px" class="bwrap">${boardHTML('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5', false, ['c5', 'f8'], [{ from: 'f3', to: 'g5', c: 'g' }])}</div>
-  <div class="row nw" style="max-width:420px;margin:0 auto 10px;background:var(--p1);border-radius:14px;padding:5px;border:1px solid var(--line)">${[0, 1, 2].map(i => `<button class="btn ${sel === i ? 'go' : 'ghost'}" style="flex:1;min-height:42px;border:0" data-a="slot" data-v="${i}">슬롯 ${i + 1}</button>`).join('')}</div>
+  <div class="slotg" style="max-width:420px;margin:0 auto 10px">${slots.map((x, i) => `<button class="btn ${sel === i ? 'go' : 'ghost'} ${x ? 'used' : ''}" data-a="slot" data-v="${i}" aria-label="슬롯 ${i + 1}${x ? ` ${esc(x.name)}` : ' 비어 있음'}">${i + 1}${x ? `<span class="sdot ${x.ended ? 'end' : ''}"></span>` : ''}</button>`).join('')}</div>
+  <div class="xs mute" style="margin:-4px 0 10px">슬롯 ${sel + 1}${s ? ` · ${esc(s.name)}${s.ended ? ' · 은퇴(다른 게임에 유망주로 나올 수 있어요)' : ''}` : ' · 비어 있음'}</div>
   <div class="grid" style="max-width:420px;margin:0 auto">
-    ${s ? `<button class="btn go w" style="flex-direction:column;gap:0;min-height:62px" data-a="cont" data-v="${sel}"><span style="font-size:18px">이어하기</span><span class="xs">${esc(s.p.name)} · ${s.p.ratings.c} · ${s.year}년 ${s.week}주차${s.ended ? ' · 은퇴' : ''}</span></button>` : ''}
+    ${s ? `<button class="btn go w" style="flex-direction:column;gap:0;min-height:62px" data-a="cont" data-v="${sel}"><span style="font-size:18px">이어하기</span><span class="xs">${esc(s.name)} · ${s.r} · ${s.year}년 ${s.week}주차${s.ended ? ' · 은퇴' : ''}</span></button>` : ''}
     <button class="btn w ${s ? '' : 'go'}" data-a="${s ? 'newAsk' : 'newGame'}" data-v="${sel}">처음부터 하기</button>
     ${UI.tmp.ask ? `<div class="panel sm">이 슬롯의 커리어를 지우고 새로 시작할까요?<div class="row" style="margin-top:8px"><button class="btn go" data-a="newGame" data-v="${sel}">새로 시작</button><button class="btn" data-a="noAsk">취소</button></div></div>` : ''}
     <div class="row nw" style="gap:6px"><button class="btn ghost" style="flex:1" data-a="traitList">특성 도감</button><button class="btn ghost" style="flex:1" data-a="license">라이선스</button><button class="btn ghost" style="flex:0 0 auto" data-a="snd" aria-label="소리">${SND.on ? '🔊 소리' : '🔇 소리'}</button></div>
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.26</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.27</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -5439,6 +5469,7 @@ V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
      ['Maia-3 러너 (이 게임의 ai.js 안)', 'AGPL-3.0', '업스트림 토큰화와 수 사전을 따라 새로 작성. 이 페이지의 소스가 곧 전체 소스', '이 HTML 파일'],
      ['ONNX Runtime Web 1.22.0', 'MIT', '모델 실행. © Microsoft Corporation', 'https://github.com/microsoft/onnxruntime'],
      ['chess.js 0.10.3', 'BSD-2-Clause', '규칙, SAN/FEN 처리. © Jeff Hlywa', 'https://github.com/jhlywa/chess.js'],
+     ['lz-string 1.5.0', 'MIT', '세이브 압축. © 2013 pieroxy', 'https://github.com/pieroxy/lz-string'],
      ['Black Han Sans, Noto Sans KR', 'OFL-1.1', '글꼴 (Google Fonts)', 'https://fonts.google.com']].map(([n, l, d, u]) => `<div class="panel sm"><div class="row sp"><b>${n}</b><span class="chip">${l}</span></div><div class="xs mute" style="margin-top:4px">${d}</div><div class="xs" style="margin-top:4px;word-break:break-all">${u}</div></div>`).join('')}
   <div class="panel xs mute">GPL·AGPL 구성 요소가 들어 있어서, 이 게임을 다른 사람에게 배포할 때는 이 파일(소스 포함)과 위 구성 요소의 소스 위치를 함께 알려야 합니다. 선수 이름은 실존 인물이며 대사와 해설 문장은 게임이 만든 것입니다.</div>
   <button class="btn w" data-a="toTitle">돌아가기</button></div>`;
@@ -5555,7 +5586,7 @@ function pcardHtml(x) {
   const S = worldStats(x), chess = ALL_STATS.filter(s => CHESS_AREAS.includes(STAT_AREA[s]) && STAT_AREA[s] !== 'me');
   const sorted = chess.slice().sort((a, b) => S[b] - S[a]), top = sorted.slice(0, 5), low = sorted.slice(-3).reverse();
   const tr = npcTraits(x).map(traitOf).filter(Boolean);
-  return `<div class="row sp nw"><div style="min-width:0"><div class="xs mute">${x.titleN ? x.titleN + ' · ' : ''}${NAT_N[x.nat] || x.nat || '대한민국'}${x.age ? ` · ${x.age}세` : ''}</div><h3 style="font-size:22px" class="ell">${x.name === W.rank.champ ? '👑 ' : ''}${esc(x.name)}</h3></div><div style="text-align:right"><b class="big gold" style="font-size:26px">${x.r}</b>${x.best ? `<div class="xs mute">최고 레이팅 ${x.best}</div>` : ''}</div></div>${x.legend ? `<div class="xs gold" style="margin-top:4px">레전드 유망주 · 실존 레전드의 이름과 기풍을 가졌지만, 이 세계에서는 과거가 없어요</div>` : ''}${!x.legend && (x.modern || x.learn) ? `<div class="xs mute" style="margin-top:4px">${x.modern ? (x.modern === 'F' ? `한 달 최고점 ${x.hist} → 최고 1년 평균 ${x.peak}` : `역사 기록 ${x.hist} → 현대 출생 가정 ${x.peak}`) : ''}${x.learn ? ` · ${x.learn[0]}세에 체스 시작, 미취학 시작 보정 +${x.learn[1]}` : ''}</div>` : ''}
+  return `<div class="row sp nw"><div style="min-width:0"><div class="xs mute">${x.titleN ? x.titleN + ' · ' : ''}${NAT_N[x.nat] || x.nat || '대한민국'}${x.age ? ` · ${x.age}세` : ''}</div><h3 style="font-size:22px" class="ell">${x.name === W.rank.champ ? '👑 ' : ''}${esc(x.name)}</h3></div><div style="text-align:right"><b class="big gold" style="font-size:26px">${x.r}</b>${x.best ? `<div class="xs mute">최고 레이팅 ${x.best}</div>` : ''}</div></div>${x.alum ? `<div class="xs okc" style="margin-top:4px">내 선수 출신 · 다른 슬롯에서 은퇴한 내 선수가 특성과 잠재력을 지닌 채 이 세계에 새로 태어났어요</div>` : ''}${x.legend ? `<div class="xs gold" style="margin-top:4px">레전드 유망주 · 실존 레전드의 이름과 기풍을 가졌지만, 이 세계에서는 과거가 없어요</div>` : ''}${!x.legend && (x.modern || x.learn) ? `<div class="xs mute" style="margin-top:4px">${x.modern ? (x.modern === 'F' ? `한 달 최고점 ${x.hist} → 최고 1년 평균 ${x.peak}` : `역사 기록 ${x.hist} → 현대 출생 가정 ${x.peak}`) : ''}${x.learn ? ` · ${x.learn[0]}세에 체스 시작, 미취학 시작 보정 +${x.learn[1]}` : ''}</div>` : ''}
   <div class="row" style="gap:6px;margin:8px 0">${(() => { const sw = (x.real || x.style ? legendStrat(x) : npcStrat(x.r)).w, nm = (k, v) => STRAT[k].o.find(o => o[0] === v)?.[1]; return `<span class="chip">${nm('style', sw.style)}</span>${sw.trade !== 'bal' ? `<span class="chip">맞교환 ${nm('trade', sw.trade)}</span>` : ''}${sw.draw !== 'bal' ? `<span class="chip">무승부 ${nm('draw', sw.draw)}</span>` : ''}${sw.minor !== 'bal' ? `<span class="chip">${nm('minor', sw.minor)}</span>` : ''}`; })()}${tr.map(t => `<span class="chip tr">${esc(t.n)}</span>`).join('')}</div>
   ${(() => { const age = x.age ?? (x.me ? W.p.age : 30), v = potView(potOf(x), age); return `<div class="p2 row sp sm" style="margin-bottom:8px"><span>잠재력</span><span><b class="gold">${v.t}</b>${v.note ? ` <span class="xs mute">${v.note}</span>` : ''}</span></div>`; })()}
   ${x.adapt ? `<div class="p2 xs" style="margin-bottom:8px"><b class="${x.adapt[0] < 1 ? 'badc' : 'okc'}">현대 훈련 적응도 ${x.adapt[0] < 1 ? '낮음' : '높음'}</b> · ${esc(x.adapt[1])}</div>` : ''}
@@ -5570,7 +5601,7 @@ V.rank = () => {
   return `${hud()}<div class="pad grid"><h2 class="t">랭킹</h2><div class="spd">${[['wd', '세계'], ['wm', '여자'], ['kr', NAT_N[W.p.nat || 'KOR']], ['pp', '유망주']].map(([v, n]) => `<button class="${k === v ? 'on' : ''}" data-a="rk" data-v="${v}">${n}</button>`).join('')}</div>
   <div class="panel row sp"><span>내 순위 <span class="xs mute">클래시컬</span></span><b class="gold">${mi < lim ? mi + 1 + '위' : '순위권 밖'}</b></div>
   ${k === 'pp' ? `<div class="panel sm">21세 이하 유망주. 해마다 새 유소년이 레이팅 2000에 닿는 나이(12세 이상)에 등장하고, 2500(여자 2400)을 넘으면 세계 무대에 합류해요. 어디까지 클지는 잠재력이 정해요. 국적은 실제 GM 수와 FIDE 등록 선수 수 비중으로 정해져요.</div>` : ''}${k === 'wm' ? `<div class="panel sm">여자 선수 순위 · 여자 세계 챔피언 <b class="gold">👑 ${esc(W.rank.wchamp || '-')}</b>${W.p.gender === 'F' ? '' : '<div class="xs mute">여자부 대회는 여자 선수만 출전할 수 있어요.</div>'}</div>` : ''}${k === 'kr' && (W.p.nat || 'KOR') !== 'KOR' ? `<div class="panel sm">${NAT_N[W.p.nat]} 국내 랭킹. 같은 나라 레전드와 유망주가 함께 들어 있고, 나머지는 가상의 국내 선수예요. 5위 안에 들면 국가대표로 뽑혀요.</div>` : ''}${k === 'kr' && (W.p.nat || 'KOR') === 'KOR' ? `<div class="panel sm">상위권 성인 선수는 실제 한국 선수예요. 이름과 레이팅은 2026년 12월 FIDE 기록을 따랐고, 한글 이름은 영문 표기를 옮긴 거예요. 미성년 선수 자리는 가상 선수로 채웠어요.<div class="xs mute">실제 선수는 대국 중 말풍선을 띄우지 않아요.</div></div>` : ''}${k === 'wd' ? `<div class="panel sm">모든 시대의 레전드가 현역으로 뛰는 세계 · 세계 챔피언 <b class="gold">👑 ${esc(W.rank.champ)}</b></div>` : ''}
-  <div class="panel"><div class="scroll" style="max-height:560px"><table><tr><th>#</th><th>선수</th><th>나이</th><th>레이팅</th></tr>${show.map((x, i) => `<tr class="${x.me ? 'me' : 'tap'}" ${x.me ? '' : `data-a="pcard" data-v="${esc(x.name)}"`}><td class="mute">${i + 1}</td><td>${x.name === W.rank.champ || (k === 'wm' && x.name === W.rank.wchamp) ? '👑 ' : ''}${(x.titleN || x.t) && !x.me ? `<span class="chip tr">${x.titleN || x.t}</span> ` : ''}${esc(x.name)}${x.nat ? ` <span class="xs mute">${NAT_N[x.nat] || x.nat}</span>` : ''}${x.legend ? ' <span class="chip g" style="font-size:11px;padding:0 6px">레전드 유망주</span>' : x.cat && x.cat !== 'A' && x.cat !== 'N' ? ` <span class="chip ${x.cat === 'C' ? 'g' : ''}" style="font-size:11px;padding:0 6px">${CAT_N[x.cat]}</span>` : ''}${x.rookie ? ' <span class="chip ok" style="font-size:11px;padding:0 6px">신예</span>' : ''}</td><td class="num mute">${x.age ?? W.p.age}</td><td class="num gold">${x.r}</td></tr>`).join('')}</table></div></div>
+  <div class="panel"><div class="scroll" style="max-height:560px"><table><tr><th>#</th><th>선수</th><th>나이</th><th>레이팅</th></tr>${show.map((x, i) => `<tr class="${x.me ? 'me' : 'tap'}" ${x.me ? '' : `data-a="pcard" data-v="${esc(x.name)}"`}><td class="mute">${i + 1}</td><td>${x.name === W.rank.champ || (k === 'wm' && x.name === W.rank.wchamp) ? '👑 ' : ''}${(x.titleN || x.t) && !x.me ? `<span class="chip tr">${x.titleN || x.t}</span> ` : ''}${esc(x.name)}${x.nat ? ` <span class="xs mute">${NAT_N[x.nat] || x.nat}</span>` : ''}${x.alum ? ' <span class="chip ok" style="font-size:11px;padding:0 6px">내 선수 출신</span>' : x.legend ? ' <span class="chip g" style="font-size:11px;padding:0 6px">레전드 유망주</span>' : x.cat && x.cat !== 'A' && x.cat !== 'N' ? ` <span class="chip ${x.cat === 'C' ? 'g' : ''}" style="font-size:11px;padding:0 6px">${CAT_N[x.cat]}</span>` : ''}${x.rookie ? ' <span class="chip ok" style="font-size:11px;padding:0 6px">신예</span>' : ''}</td><td class="num mute">${x.age ?? W.p.age}</td><td class="num gold">${x.r}</td></tr>`).join('')}</table></div></div>
   ${k === 'wd' && ret.length ? `<div class="panel sm"><b>최근 은퇴</b>${ret.map(x => `<div class="xs mute">${x.y}년 · ${esc(x.name)} (${x.age}세)</div>`).join('')}</div>` : ''}
   <div class="xs mute">선수 이름을 누르면 능력치를 볼 수 있어요.</div>
   <div class="xs mute">레이팅 기준: 모든 선수가 현대에 태어나 미취학 때부터 현대식으로 배우고 훈련해 각자의 전성기 나이에 도달했을 때의 '최고 1년 평균' 기량. 옛 선수는 엔진으로 잰 수 품질(코프먼)과 동시대 대비 상대 강도(체스메트릭스)를 합쳐 시대 거품을 뺐고, 늦게 배운 선수는 미취학 시작 보정을 더했어요. 현역은 FIDE 월별 기록의 최고 12개월 평균이에요.</div>
@@ -6025,7 +6056,7 @@ const A = {
   newAsk() { UI.tmp.ask = true; render(); }, noAsk() { UI.tmp.ask = false; render(); },
   traitList() { go('traitList'); },
   newGame(i) { UI.slot = +i; W = null; UI.tmp = { traits: [], offer: traitOffer([]), alloc: {}, pers: '일반', name: '', nat: 'KOR', ph: korName() }; go('traits'); },
-  cont(i) { const s = loadSlots()[+i]; if (!s) return; UI.slot = +i; W = migrate(s); if (W.migratedTraits) { delete W.migratedTraits; setTimeout(() => toast('특성이 개편됐어요', `새 특성: ${W.p.traits.map(id => traitOf(id).n).join(', ')}`), 300); } UI.tmp = {}; go('home'); },
+  cont(i) { const s = readSlot(+i); if (!s) return; UI.slot = +i; W = migrate(s); if (W.migratedTraits) { delete W.migratedTraits; setTimeout(() => toast('특성이 개편됐어요', `새 특성: ${W.p.traits.map(id => traitOf(id).n).join(', ')}`), 300); } UI.tmp = {}; go('home'); },
   pickTrait(id) { const t = UI.tmp; if (t.traits.includes(id)) t.traits = t.traits.filter(x => x !== id); else if (t.traits.length < 2) t.traits.push(id); render(); },
   traitsDone() { if (UI.tmp.traits.length === 2) go('register'); },
   snd() { SND.on = !SND.on; try { localStorage.setItem('csim_snd', SND.on ? '1' : '0'); } catch (e) {} if (SND.on) SND.play('click'); render(); },
@@ -6037,7 +6068,7 @@ const A = {
   allocOpen(k, el, e) { e.preventDefault(); UI.tmp.open = UI.tmp.open === k ? null : k; render(); },
   allocReset() { UI.tmp.alloc = {}; render(); },
   nat(k) { if (!NATIONS[k]) return; const t = UI.tmp; t.nat = k; t.ph = phName(k, t.gender); render(); },
-  startCareer() { const t = UI.tmp; if (!t.name.trim()) t.name = t.ph; const dp = devOn() && t.devPot !== '' && t.devPot != null && isFinite(+t.devPot) ? +t.devPot : null; newCareer({ name: t.name.trim(), gender: t.gender || 'M', nat: t.nat || 'KOR', pers: t.pers, traits: t.traits, stats: baseStats(t.alloc), pot: dp }); startWeek(); W.ev = null; UI.tmp = {}; save(); go('home'); },
+  startCareer() { const t = UI.tmp; if (!t.name.trim()) t.name = t.ph; const alumni = alumniList(); const dp = devOn() && t.devPot !== '' && t.devPot != null && isFinite(+t.devPot) ? +t.devPot : null; newCareer({ name: t.name.trim(), gender: t.gender || 'M', nat: t.nat || 'KOR', pers: t.pers, traits: t.traits, stats: baseStats(t.alloc), pot: dp, alumni }); startWeek(); W.ev = null; UI.tmp = {}; save(); go('home'); },
   goal(i) { setGoal(+i); W.yearEnd = null; W.potReveal = null; save(); go('home'); },
   home() { if (UI.view === 'match') return; if (W.T || W.F || W.tr || W.wk) return render(); UI.tmp = {}; W.phase = 'dash'; go('home'); },
   go(v) { UI.tmp = {}; go(v); }, rk(v) { UI.tmp.rk = v; render(); },
