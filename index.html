@@ -1901,7 +1901,7 @@ const STAT_INFO = {
 
 // 특성: 세부 선호(수 선택 확률)와 상황형 기량(%). 시작할 때 2개 고른다. NPC는 실제 기풍에 따라 여러 개를 가질 수 있다
 const TRAITS = [
-  { id: 'sac', n: '희생 선호', k: 'pref', d: '건전한 희생 수가 있으면 둘 확률 +10%, 탁월한 수가 있으면 둘 확률 +5%', flag: 'sac' },
+  { id: 'sac', n: '희생 선호', k: 'pref', d: '희생 수가 있으면 건전하든 아니든 둘 확률 +10%(양날의 검), 최선 수가 희생이면 둘 확률 +5%', flag: 'sac' },
   { id: 'wall', n: '철벽', k: 'pref', d: '최선 수가 우리 진영(중앙 기준)으로 가는 수면 둘 확률 +20% / 상대 진영으로 가는 수면 -5%', flag: 'wall' },
   { id: 'slow', n: '슬로우 스타터', k: 'skill', d: '10수까지 기량 -10%, 이후 기량 +10%', flag: 'slow' },
   { id: 'menhera', n: '멘헤라', k: 'skill', d: '대회 중 패배할 때마다 기량 -10%, 승리할 때마다 +5% (대회 동안 누적)', flag: 'menhera' },
@@ -2078,10 +2078,10 @@ const REST = [
   ['푹 자기', 12, 3, '회복력'], ['공원 산책', 6, 7, '집중력'], ['영화 보기', 2, 11, '창의성'], ['친구와 수다', -1, 13, '자신감'],
   ['요가', 7, 6, '지구력'], ['직소 퍼즐', 3, 8, '패턴 인식'], ['보드게임 카페', 0, 12, '경험 흡수'], ['수영', 8, 4, '꾸준함'],
   ['일기 쓰기', 3, 8, '정신력'], ['드라마 정주행', -3, 14, '시간 관리'], ['반려견과 놀기', 4, 10, '끈기'], ['자전거 타기', 7, 5, '근면']
-].map(([n, st, mt, s]) => ({ n, st, mt, s }));
+].map(([n, st, mt, s]) => ({ n, st: st > 0 ? Math.round(st * 1.7) : st, mt, s }));
 const REST_SP = [
-  { n: '바닷가 여행', st: 20, mt: 10, s: '회복력', money: 12, cond: 1, d: '다음 주 컨디션 한 단계 상승' },
-  { n: '템플스테이', st: 8, mt: 22, s: '정신력', money: 8, d: '마음이 단단해진다' }
+  { n: '바닷가 여행', st: 34, mt: 10, s: '회복력', money: 12, cond: 1, d: '다음 주 컨디션 한 단계 상승' },
+  { n: '템플스테이', st: 14, mt: 22, s: '정신력', money: 8, d: '마음이 단단해진다' }
 ];
 // 아르바이트: [이름, 급여, 능력치, 체력, 멘탈, 조건]
 const JOBS = [
@@ -2802,6 +2802,24 @@ function styleCp(ch, m, st, phase) {
   return v;
 }
 // 희생 수: 잡히는 칸으로 가는, 받는 것보다 비싼 기물의 수(엔진이 인정하는 범위)
+// 희생: 둔 기물을 상대가 잡으면(되잡더라도) 2폰 이상 손해 보는 수. 폰·킹 수는 제외. 반환값은 잃는 양(폰 단위), 희생이 아니면 0
+function sacOf(ch, m) {
+  if (m.piece === 'k' || m.piece === 'p') return 0;
+  const c = new Chess(ch.fen()), x = c.move({ from: m.from, to: m.to, promotion: m.promotion || 'q' }); if (!x || c.in_checkmate()) return 0;
+  const gain = x.captured ? PV0[x.captured] : 0, P = PV0[x.promotion || x.piece];
+  let worst = 0;
+  for (const y of c.moves({ verbose: true })) { if (y.to !== m.to || !y.captured) continue;
+    c.move(y); const re = c.moves({ verbose: true }).some(z => z.to === m.to && z.captured); c.undo();
+    worst = Math.min(worst, gain - P + (re ? PV0[y.piece] : 0)); }
+  return worst <= -2 ? -worst : 0;
+}
+// 무리한 희생 후보: 체크이거나 상대 킹 둘레 두 칸 안으로 뛰어드는 희생
+function wildSac(ch, m) {
+  if (!sacOf(ch, m)) return false; if (m.check || /[+#]/.test(m.san || '')) return true;
+  const opp = ch.turn() === 'w' ? 'b' : 'w', b = ch.board(); let kf = 0, kr = 0;
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const q = b[r][f]; if (q && q.type === 'k' && q.color === opp) { kf = f; kr = 8 - r; } }
+  return Math.max(Math.abs(m.to.charCodeAt(0) - 97 - kf), Math.abs(+m.to[1] - kr)) <= 2;
+}
 function sacMove(ch, m) {
   if (m.piece === 'k' || m.piece === 'p') return false;
   const gain = m.cap ? PV0[m.capT] || 0 : 0; if (PV0[m.piece] - gain < 2) return false;
@@ -2809,7 +2827,7 @@ function sacMove(ch, m) {
   return c.moves({ verbose: true }).some(y => y.to === m.to && y.color === opp);
 }
 // 능력치·특성으로 최선 수(또는 특정 후보)를 고를 확률. ms는 평가순 후보([0]이 최선)
-function directPick(ch, pl, ms, phase) {
+function directPick(ch, pl, ms, phase, noWild) {
   const S = pl.stats || {}, fl = pl.flags || [], best = ms[0]; if (!best) return null;
   const R = Math.random, own = m => { const r = +m.to[1]; return ch.turn() === 'w' ? r <= 4 : r >= 5; };
   if (phase !== 'end') {
@@ -2823,9 +2841,10 @@ function directPick(ch, pl, ms, phase) {
     if (own(best) && R() < 0.2) return { mv: best, tag: 'wall' };
     if (!own(best) && R() < 0.05) { const alt = ms.find(m => own(m) && best.sc - m.sc < 60); if (alt) return { mv: alt, tag: 'wall' }; }
   }
+  // 희생 선호(양날의 검): 최선 수가 희생이면 +5%, 희생 수가 있으면 건전하든 아니든 +10%(형세를 3.5폰 넘게 버리는 수는 빼고)
   if (fl.includes('sac')) {
-    if (ms[1] && best.sc - ms[1].sc >= 100 && R() < 0.05) return { mv: best, tag: 'brill' };
-    if (R() < 0.1) { const sc = ms.find(m => best.sc - m.sc < 60 && sacMove(ch, m)); if (sc) return { mv: sc, tag: 'sac' }; }
+    if (sacOf(ch, best) && R() < 0.05) return { mv: best, tag: 'brill' };
+    if (!noWild && R() < 0.1) { const c = ms.filter(m => best.sc - m.sc < 350 && wildSac(ch, m)).sort((a, b) => b.sc - a.sc)[0]; if (c) return { mv: c, tag: best.sc - c.sc < 60 ? 'sac' : 'wildsac' }; }
   }
   return null;
 }
@@ -3107,15 +3126,22 @@ class Match {
     // 수 분류(실제 대국 분석 서비스처럼 승률 변화로 판단): 둔 쪽의 승률이 최선 수보다 얼마나 떨어졌나
     const nMv = inj ? inj.nMoves : ms.length, wpB = winPct(best.sc), wpA = winPct(choice.sc), drop = Math.max(0, wpB - wpA);
     const prevR = this.recs[this.recs.length - 1], oppErr = prevR && !prevR.book && (prevR.cls === 'mistake' || prevR.cls === 'blunder' || prevR.cls === 'miss');
+    // 탁월(!!): 희생(되잡아도 2폰 이상 내주는 수)이면서 최선 수이거나 거의 최선, 두고 나서도 지지 않고, 희생 없이도 이미 완승인 국면이 아닐 때
+    // 훌륭(!): 이 수 말고는 다 크게 나빠지는 유일한 좋은 수(또는 상대 실수를 응징하는 수). 단, 되잡기·공짜 기물 잡기·체크 피하기처럼 뻔한 수는 제외
+    const sameMv = choice.from === best.from && choice.to === best.to && (choice.promotion || null) === (best.promotion || null);
+    const isBest = loss <= 0 || sameMv, wp2 = ms.length > 1 ? winPct(ms[1].sc) : 0, only = wpB - wp2;
+    const recap = !!(choice.cap && prevR && prevR.captured && prevR.to === choice.to);
+    const freeTake = !!(choice.cap && PV0[choice.capT] >= PV0[choice.piece]);
+    const evasion = ch.in_check() && nMv <= 4;
+    const sacN = tag === 'book' ? 0 : sacOf(ch, choice);
     let cls;
     if (tag === 'book') cls = 'book';
     else if (nMv === 1) cls = 'forced';
-    else if (loss <= 10 && (tag === 'sac' || tag === 'brill') && choice.sc > -100 && wpA < 97) cls = 'brill';
-    else if (loss <= 5 && gap >= 250 && nMv > 3 && wpA > 40) cls = 'brill';
-    else if (loss <= 5 && (gap >= 110 || oppErr && gap >= 60) && nMv > 3) cls = 'great';
+    else if (sacN && (isBest || drop < 1) && wpA >= 45 && wpB < 95) cls = 'brill';
+    else if (isBest && nMv > 3 && !recap && !freeTake && !evasion && wpB < 97 && wp2 < 80 && (only >= 12 || oppErr && only >= 8)) cls = 'great';
     else if (best.sc > Eng.MATE - 50 && choice.sc < Eng.MATE - 50 && drop >= 3) cls = 'miss';
     else if (oppErr && drop >= 10 && wpB >= 60) cls = 'miss';
-    else if (loss <= 0 || choice.from === best.from && choice.to === best.to && (choice.promotion || null) === (best.promotion || null)) cls = 'best';
+    else if (isBest) cls = 'best';
     else if (drop < 2) cls = 'excel';
     else if (drop < 5) cls = 'good';
     else if (drop < 10) cls = 'inacc';
@@ -3129,6 +3155,7 @@ class Match {
     else if (tag === 'attack' && loss < 50) { stat = '공격 감각'; good = true; kind = 'attack'; }
     else if (tag === 'creative' && loss < 50) { stat = '창의성'; good = true; kind = 'creative'; }
     else if (tag === 'pawn' && loss < 50 && Math.random() < 0.3) { stat = '폰 구조'; good = true; kind = 'pawn'; }
+    else if (tag === 'wildsac') { stat = '창의성'; good = loss < 50; kind = 'wildsac'; }
     else if ((tag === 'sac' || tag === 'brill') && loss < 60) { stat = '창의성'; good = true; kind = 'sac'; }
     else if (tag === 'trade' && loss < 50 && Math.random() < 0.3) { stat = '단순화 판단'; good = true; kind = 'trade'; }
     else if (loss >= 50) {
@@ -3158,7 +3185,7 @@ class Match {
     const evW = (side === 0 ? 1 : -1) * choice.sc;
     for (const k in this.impact[side]) { const I = this.impact[side][k]; if (I.exPly === this.ply) I.ex = `${Math.floor(this.ply / 2) + 1}수 ${mv.san}`; }
     const perf = tag === 'book' ? null : Math.round(clamp(me.rating + 320 - loss * 5.5 + gauss() * 70 + (sym === '!' || sym === '!!' ? 250 : 0), 300, 3100));
-    const rec = { sty, ply: this.ply, side, san: mv.san, bestSan, altSan, before: best.sc, piece: mv.piece, captured: mv.captured || null, flags: mv.flags, nMoves: ms.length, fen: ch.fen(), fenB, best: { from: best.from, to: best.to }, perf, from: mv.from, to: mv.to, sym, loss, phase, stat, good, t, evW: clamp(evW, -1500, 1500), evB: clamp((side === 0 ? 1 : -1) * best.sc, -1500, 1500), cls, diff: inj && inj.diff != null ? inj.diff : null, elo: inj ? inj.elo : null, drop: Math.round(drop * 10) / 10, book: tag === 'book', checked, comment: this.comment(me, tag, sym, stat, good, mv.san, phase, checked, this.opening) };
+    const rec = { sty, ply: this.ply, side, san: mv.san, bestSan, altSan, before: best.sc, piece: mv.piece, captured: mv.captured || null, flags: mv.flags, nMoves: ms.length, fen: ch.fen(), fenB, best: { from: best.from, to: best.to }, perf, from: mv.from, to: mv.to, sym, loss, phase, stat, good, t, evW: clamp(evW, -1500, 1500), evB: clamp((side === 0 ? 1 : -1) * best.sc, -1500, 1500), cls, tag, diff: inj && inj.diff != null ? inj.diff : null, elo: inj ? inj.elo : null, drop: Math.round(drop * 10) / 10, book: tag === 'book', checked, comment: this.comment(me, tag, sym, stat, good, mv.san, phase, checked, this.opening) };
     this.recs.push(rec); this.evals.push(rec.evW);
     this.ply++;
     if (stat && kind !== 'solid' || (kind === 'solid' && Math.random() < 0.5)) this.addFeed(side, stat, this.feedText(kind, mv, phase, this.opening, choice), mv.san, good ? 'good' : 'bad');
@@ -3207,6 +3234,7 @@ class Match {
       book: [`준비해 온 ${opening || '오프닝'} 수순`, '연구한 그대로 둔다', '시간을 아끼며 준비한 수를 뒀다'],
       mate: ['메이트 그물을 놓치지 않았다', '킹을 끝까지 몰아붙인다'],
       sac: ['과감하게 기물을 내던졌다', '희생으로 판을 흔든다'],
+      wildsac: ['계산보다 감으로 기물을 던졌다. 무리한 희생일 수도 있다', '희생 선호: 손해를 감수하고 판을 어지럽힌다', '건전하지 않아 보이는 희생. 상대가 정확히 받아칠까'],
       pawn: ['폰을 정확한 타이밍에 움직였다', '폰 한 칸이 판을 바꾼다'],
       trade: ['맞교환으로 국면을 정리했다', '바꿀 때를 정확히 알았다'],
       creative: ['남들이 잘 떠올리지 못하는 조용한 수를 찾았다', '평범하지 않은 길을 골랐다', '한 박자 쉬어 가는 수가 정답이었다'],
@@ -3852,7 +3880,7 @@ function endWeek(code) {
   // 집, 자연 회복
   const H = HOUSING[p.housing];
   const sick = fxHas('cold');
-  p.st = Math.min(p.stMax, p.st + (sick ? 0 : 7) + H.st);
+  p.st = Math.min(p.stMax, p.st + (sick ? 0 : Math.round(11 + p.stats['회복력'] / 10)) + H.st);
   p.mt = Math.min(p.mtMax, p.mt + 4 + H.mt);
   if (!p.played) p.sense = Math.max(0, p.sense - 4);
   for (const k in p.xp) p.xp[k] *= 0.975;
@@ -4099,7 +4127,7 @@ function applyCard(c) { // 휴식 또는 알바 카드 하나
   const p = W.p, out = {};
   if (c.kind === 'rest') {
     if ((c.money || 0) > p.money) return { err: '자금이 부족해요' };
-    const f = 0.75 + p.stats['회복력'] / 100 * 0.5;
+    const f = 0.9 + p.stats['회복력'] / 100 * 0.4;
     p.st = clamp(p.st + (c.st > 0 ? c.st * f : c.st), 0, p.stMax); p.mt = clamp(p.mt + (c.mt > 0 ? c.mt * f : c.mt), 0, p.mtMax);
     p.money -= c.money || 0; if (c.cond) p.condNext = 1;
     up(c.s, 1);
@@ -4659,7 +4687,7 @@ function genLearn(match, side, mine) {
   const order = { multi: 0, deep: 1, norm: 2, shallow: 3 };
   const out = shuffle(cards).slice(0, nmax).sort((a, b) => order[a.tier] - order[b.tier]);
   const rs = 4 + Math.round(S['회복력'] / 24);
-  out.push({ title: '복기 대신 휴식', rest: true, st: rs, mt: rs, cost: 0, color: 'gr', gains: [] });
+  out.push({ title: '복기 대신 휴식', rest: true, st: 8 + Math.round(S['회복력'] / 10), mt: rs, cost: 0, color: 'gr', gains: [] });
   return out;
 }
 function applyLearn(i, holder) {
@@ -5015,7 +5043,13 @@ const AI = (() => {
     }
     // 능력치·특성에 따른 직접 선택(최선 수를 둘 확률 보정). 엔진 상위 후보 기준
     const topMs = top.map(t => { const x = legal.find(y => uci(y) === t.uci); return x ? { ...info(x), sc: t.sc } : null; }).filter(Boolean);
-    if (!out.choice && topMs.length) { const d = directPick(ch, me, topMs, opts.phase); if (d) { out.choice = d.mv; out.tag = d.tag; } }
+    // 희생 선호: 엔진 상위 후보에 없는 무리한 희생까지 찾아 10% 확률로 던진다(양날의 검)
+    if (!out.choice && fl.includes('sac') && !opts.bk && Math.random() < 0.1) {
+      const ws = legal.map(info).filter(x => wildSac(ch, x)).slice(0, 4), cs = [];
+      for (const x of ws) { const v = await scoreOf(x); if (best.sc - v < 350) cs.push({ ...x, sc: v }); }
+      cs.sort((a, b) => b.sc - a.sc); if (cs[0]) { out.choice = cs[0]; out.tag = best.sc - cs[0].sc < 60 ? 'sac' : 'wildsac'; }
+    }
+    if (!out.choice && topMs.length) { const d = directPick(ch, me, topMs, opts.phase, true); if (d) { out.choice = d.mv; out.tag = d.tag; } }
     if (!out.choice) {
       const P = await maia(ch, opts.elo, opts.oppElo);
       const T = opts.temp;
@@ -5244,7 +5278,7 @@ V.title = () => {
     <div class="row nw" style="gap:6px"><button class="btn ghost" style="flex:1" data-a="traitList">특성 도감</button><button class="btn ghost" style="flex:1" data-a="license">라이선스</button><button class="btn ghost" style="flex:0 0 auto" data-a="snd" aria-label="소리">${SND.on ? '🔊 소리' : '🔇 소리'}</button></div>
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.18</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.19</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
