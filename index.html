@@ -1902,7 +1902,7 @@ const STAT_INFO = {
 
 // 특성: 세부 선호(수 선택 확률)와 상황형 기량(%). 시작할 때 2개 고른다. NPC는 실제 기풍에 따라 여러 개를 가질 수 있다
 const TRAITS = [
-  { id: 'sac', n: '희생 선호', k: 'pref', d: '희생 수가 있으면 건전하든 아니든 둘 확률 +10%(양날의 검), 최선 수가 희생이면 둘 확률 +5%', flag: 'sac' },
+  { id: 'sac', n: '희생 선호', k: 'pref', d: '희생 수가 있으면 건전하든 아니든 둘 확률 +10%(양날의 검)', flag: 'sac' },
   { id: 'wall', n: '철벽', k: 'pref', d: '최선 수가 우리 진영(중앙 기준)으로 가는 수면 둘 확률 +20% / 상대 진영으로 가는 수면 -5%', flag: 'wall' },
   { id: 'slow', n: '슬로우 스타터', k: 'skill', d: '10수까지 기량 -10%, 이후 기량 +10%', flag: 'slow' },
   { id: 'menhera', n: '멘헤라', k: 'skill', d: '대회 중 패배할 때마다 기량 -10%, 승리할 때마다 +5% (대회 동안 누적)', flag: 'menhera' },
@@ -2842,9 +2842,8 @@ function directPick(ch, pl, ms, phase, noWild) {
     if (own(best) && R() < 0.2) return { mv: best, tag: 'wall' };
     if (!own(best) && R() < 0.05) { const alt = ms.find(m => own(m) && best.sc - m.sc < 60); if (alt) return { mv: alt, tag: 'wall' }; }
   }
-  // 희생 선호(양날의 검): 최선 수가 희생이면 +5%, 희생 수가 있으면 건전하든 아니든 +10%(형세를 3.5폰 넘게 버리는 수는 빼고)
+  // 희생 선호(양날의 검): 희생 수가 있으면 건전하든 아니든 +10%(형세를 3.5폰 넘게 버리는 수는 빼고)
   if (fl.includes('sac')) {
-    if (sacOf(ch, best) && R() < 0.05) return { mv: best, tag: 'brill' };
     if (!noWild && R() < 0.1) { const c = ms.filter(m => best.sc - m.sc < 350 && wildSac(ch, m)).sort((a, b) => b.sc - a.sc)[0]; if (c) return { mv: c, tag: best.sc - c.sc < 60 ? 'sac' : 'wildsac' }; }
   }
   return null;
@@ -5279,7 +5278,7 @@ V.title = () => {
     <div class="row nw" style="gap:6px"><button class="btn ghost" style="flex:1" data-a="traitList">특성 도감</button><button class="btn ghost" style="flex:1" data-a="license">라이선스</button><button class="btn ghost" style="flex:0 0 auto" data-a="snd" aria-label="소리">${SND.on ? '🔊 소리' : '🔇 소리'}</button></div>
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.20</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.21</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
