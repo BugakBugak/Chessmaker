@@ -2098,9 +2098,9 @@ const JOBS = [
   ['체스 과외', 0, '복기 능력', 4, 3, { r: 1400 }], ['체스 방송', 0, '자신감', 3, 4, { fame: 20 }], ['대회 해설', 0, '형세 판단', 4, 2, { r: 2000 }], ['체스 강연', 0, '장기 계획', 5, 2, { fame: 60 }]
 ].map(([n, pay, s, st, mt, req]) => ({ n, pay, s, st, mt, req }));
 const HOUSING = [
-  { n: '원룸', cost: 10, dep: 0, st: 0, mt: 0, tr: 1, d: '지금 사는 곳' },
-  { n: '조용한 투룸', cost: 20, dep: 100, st: 10, mt: 10, tr: 1, d: '주마다 체력·멘탈 +10' },
-  { n: '서재 딸린 아파트', cost: 35, dep: 300, st: 16, mt: 16, tr: 1.08, d: '주마다 체력·멘탈 +16, 훈련 효율 +8%' }
+  { n: '원룸', cost: 7, dep: 0, st: 0, mt: 0, tr: 1, d: '지금 사는 곳' },
+  { n: '조용한 투룸', cost: 15, dep: 100, st: 10, mt: 10, tr: 1, d: '주마다 체력·멘탈 +10' },
+  { n: '서재 딸린 아파트', cost: 27, dep: 300, st: 16, mt: 16, tr: 1.08, d: '주마다 체력·멘탈 +16, 훈련 효율 +8%' }
 ];
 
 // 대회 등급(★)
@@ -5869,7 +5869,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.35</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.36</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -6120,7 +6120,7 @@ V.misc = () => {
     : p.coachOffers ? p.coachOffers.map((c, i) => `<div class="row sp p2"><div><b>${esc(c.name)}</b> <span class="gold">${c.r}</span><div class="xs mute">효율 +${Math.round(c.bonus * 100)}% · 전문 ${AREA_N[c.spec]} · 주 ${money(c.fee)}</div></div><button class="btn go" data-a="hire" data-v="${i}">계약</button></div>`).join('') + '<div class="xs mute">4주 안에 계약할 수 있다.</div>'
       : `<button class="btn" data-a="coach">코치 알아보기 · 5만원</button>`;
   return `${hud()}<div class="pad grid"><h2 class="t">기타 행동</h2><p class="sm mute" style="text-align:center;margin:0">시간이 흐르지 않습니다</p>
-  <div class="panel grid"><b>대출 받기</b><div class="sm">10주치 생활비 100만원 · 연 40% 복리 · 최대 1000만원<br><span class="badc">빚이 있는 동안 자금이 바닥나면 커리어 종료</span></div><div class="sm">지금 빚 <b class="badc">${money(p.debt)}</b></div><div class="row"><button class="btn" data-a="borrow">100만원 빌리기</button><button class="btn" data-a="repay" ${p.debt > 0 ? '' : 'disabled'}>갚기</button></div></div>
+  <div class="panel grid"><b>대출 받기</b><div class="sm">100만원(원룸 생활비 약 14주치) · 연 40% 복리 · 최대 1000만원<br><span class="badc">빚이 있는 동안 자금이 바닥나면 커리어 종료</span></div><div class="sm">지금 빚 <b class="badc">${money(p.debt)}</b></div><div class="row"><button class="btn" data-a="borrow">100만원 빌리기</button><button class="btn" data-a="repay" ${p.debt > 0 ? '' : 'disabled'}>갚기</button></div></div>
   <div class="panel grid"><b>코치</b>${coach}</div>
   <div class="panel grid"><b>집</b>${HOUSING.map((h, i) => `<div class="row sp p2"><div><b>${h.n}</b>${i === p.housing ? ' <span class="chip g">지금 집</span>' : ''}<div class="xs mute">${h.d} · 생활비 주 ${money(h.cost)}</div></div>${i === p.housing || i < p.housing ? '' : `<button class="btn" data-a="move" data-v="${i}" ${p.money < h.dep ? 'disabled' : ''}>계약금 ${money(h.dep)}</button>`}</div>`).join('')}</div>
   <div class="panel grid"><b>해외 장기 체류</b>${p.abroad ? `<div class="sm">${ABROAD[p.abroad.k].n} 체류 중 · ${p.abroad.until - absWeek()}주 남음</div>` : Object.entries(ABROAD).filter(([k]) => abroadOpts().includes(k)).map(([k, a]) => `<div class="row sp p2"><div><b>${a.n}</b><div class="xs mute">${a.d}</div></div><button class="btn" data-a="abroad" data-v="${k}" ${p.money < a.cost || W.T ? 'disabled' : ''}>${money(a.cost)}</button></div>`).join('')}</div>
