@@ -3515,7 +3515,7 @@ function potOf(x) {
   if (!x) return 70;
   if (x.me) return W.p.pot;
   if (x.pot == null) {
-    if (x.peak) x.pot = r1(clamp(ratingPot(x.peak) + (x.real ? 0.4 : rnd(0, 1.5)), 0, 100));
+    if (x.peak) x.pot = r1(clamp(ratingPot(x.real && LEGEND_BY[x.name] ? LEGEND_BY[x.name].peak : x.peak) + (x.real ? 0 : rnd(0, 1.5)), 0, 100));
     else if (x.real) x.pot = r1(ratingPot(x.r) + 0.4);
     else x.pot = r1(clamp(ratingPot(x.r) + rnd(0, (x.age || 30) < 22 ? 8 : (x.age || 30) < 28 ? 3 : 1), 0, 100));
   }
@@ -3557,7 +3557,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   st0.first = reps.find(id => repById(id).cat === 'w'); st0.vsE4 = reps.find(id => repById(id).cat === 'e4'); st0.vsD4 = reps.find(id => repById(id).cat === 'd4'); st0.vsC4 = 'rsic';
   if (traits.includes('london')) st0.first = 'london';
   W = {
-    v: 15, year: 1, week: 1, ended: false, endReason: null,
+    v: 16, year: 1, week: 1, ended: false, endReason: null,
     p: {
       pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : r1(clamp(78 + gauss() * 6, 55, 100)), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: 16, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
@@ -3686,16 +3686,17 @@ function setPros(x) { x.born = (W?.year || 1) - x.age; x.base = protoCurve(x) + 
 const PROS_PER_YEAR = 20;
 // 과거 레전드를 유망주로: 실제 기량 근처에서 클 그릇(잠재력)과 실현 정도, 전성기 나이가 판마다 조금씩 다르다
 function legendProspect(L) {
-  const P = r1(clamp(ratingPot(L.peak) + 0.9 + gauss() * 0.8, 55, 99.5));
-  // 대부분은 제 기량에 가깝게 크지만, 환경·부상·의욕 때문에 덜 피는 경우도 가끔 있다(8%)
-  const realize = Math.random() < 0.08 ? rnd(0.93, 0.975) : clamp(0.99 + gauss() * 0.007, 0.97, 1);
+  // 잠재력 = 실제로 도달했던 최대 기량(평가표 전성기). 그 위로는 크지 않는다.
+  // 대부분은 그 근처까지 크지만, 환경·부상·의욕 때문에 덜 피는 경우도 가끔 있다(8%)
+  const P = r1(ratingPot(L.peak));
+  const realize = Math.random() < 0.08 ? rnd(0.93, 0.975) : 1 - Math.min(0.025, Math.abs(gauss()) * 0.008);
   const peakAge = clamp(Math.round((L.peakAge || 27) + gauss() * 2), 19, 36), type = peakAge <= 22 ? 'early' : peakAge >= 31 ? 'late' : 'norm';
   // 지금 태어나는 설정이라 사라진 나라(소련) 대신 출신 지역의 지금 나라를 쓴다
   const NOW_NAT = { '미하일 보트비닉': 'RUS', '바실리 스미슬로프': 'RUS', '보리스 스파스키': 'RUS', '아나톨리 카르포프': 'RUS', '다비드 브론슈테인': 'UKR', '에핌 겔레르': 'UKR', '이사크 볼레슬랍스키': 'UKR', '레프 폴루가옙스키': 'BLR', '류드밀라 루덴코': 'UKR', '옐리자베타 비코바': 'RUS', '올가 룹초바': 'RUS' };
   const x = { name: L.name, nat: NOW_NAT[L.name] || (L.nat === 'URS' ? 'RUS' : L.nat), g: L.cat === 'W' ? 'F' : 'M', cat: L.cat === 'W' ? 'W' : 'N', leg: L.cat, style: L.style, first: L.first, vsE4: L.vsE4, vsD4: L.vsD4, tr: L.tr,
-    real: true, legend: true, pot: P, peak: ratingOfLevel(P * realize), peakAge, type, curve: 'p', age: 12, rookie: true };
+    real: true, legend: true, pot: P, capPeak: L.peak, peak: ratingOfLevel(P * realize), peakAge, type, curve: 'p', age: 12, rookie: true };
   // 평가된 선수는 평가표 능력치에 이번 생의 성장 편차(dv)만 더한다
-  if (EVAL[L.name]) x.dv = r1(P * realize - ratingPot(L.peak));
+  if (EVAL[L.name]) x.dv = r1(Math.min(0, P * realize - P));
   syncPeak(x);
   while (x.age < 21 && protoCurve(x) < 2000) x.age++;
   setPros(x); return x;
@@ -3729,7 +3730,7 @@ function seedProspects() {
 function yearProspects() {
   if (!W.rank.pp) seedProspects();
   const out = [], fresh = [];
-  for (const x of W.rank.pp) { x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 18; if (x.age < x.peakAge) bumpPeak(x, Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * (x.legend ? 6 : 10)))); setPros(x);
+  for (const x of W.rank.pp) { x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 18; if (x.age < x.peakAge) bumpPeak(x, Math.min(potRating(potOf(x)), Math.round(x.peak + (x.legend ? gauss() * 5 + 1.5 : gauss() * 10)))); setPros(x);
     if (x.r >= (isF(x) ? 2400 : 2500)) { out.push(x); W.rank.wd.push(x); x.debut = true; fresh.push(x); if (x.age <= 17) news(`${NAT_N[x.nat] || x.nat}의 ${x.age}세 ${x.name}, 세계 무대에 등장`); }
     else if (x.age >= 22 && !x.legend && !x.alum) out.push(x); }
   W.rank.pp = W.rank.pp.filter(x => !out.includes(x));
@@ -4593,7 +4594,12 @@ function syncPeak(x) {
   if (!(x.real && EVAL[x.name]) && x.lv0 == null) x.lv0 = r1(levelOf(x.peak || 2500));
   x.peak = statsRating(peakStats(x)); return x.peak;
 }
-function bumpPeak(x, target) { x.dv = r1((x.dv || 0) + (target - x.peak) / 27); syncPeak(x); }
+function bumpPeak(x, target) {
+  if (x.capPeak) target = Math.min(target, x.capPeak);
+  x.dv = r1((x.dv || 0) + (target - x.peak) / 27); syncPeak(x);
+  // 레전드는 실제 최대 기량을 넘지 못한다
+  if (x.capPeak && x.peak > x.capPeak) { x.dv = r1(x.dv - (x.peak - x.capPeak) / 27 - 0.05); syncPeak(x); }
+}
 (function calibrate() {
   const ls = LEGENDS.filter(L => EVAL[L.name]); let g = 0;
   for (let it = 0; it < 3; it++) { EVAL_CAL = g; const d = ls.reduce((t, L) => { const S = peakStats({ ...L, real: true }), r = statsRating(S); return t + r - topSquash(r) - L.peak; }, 0) / ls.length; g -= d / 27; }
@@ -4711,6 +4717,19 @@ function migrate(w) {
     for (const q of w.legQ || []) delete q.y;
     for (const q of w.alumQ || []) delete q.y;
     w.seed ||= ri(1, 1e9); w.v = 15;
+  }
+  if (w.v < 16) {
+    // 실존 선수의 잠재력 = 실제 최대 기량. 레전드 유망주는 그 위로 크지 않게 고친다
+    for (const x of [...(w.rank?.wd || []), ...(w.rank?.pp || [])]) {
+      const L = x.real && LEGEND_BY[x.name]; if (!L || !x.peak) continue;
+      x.pot = r1(ratingPot(L.peak));
+      if (x.legend) {
+        x.capPeak = L.peak; if (EVAL[x.name] && (x.dv || 0) > 0) x.dv = 0;
+        const b0 = x.base ?? x.r; syncPeak(x); if (x.peak > L.peak) { x.dv = r1((x.dv || 0) - (x.peak - L.peak) / 27 - 0.05); syncPeak(x); }
+        x.base = (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + (x.fm || 0); x.r = Math.round(x.r + (x.base - b0));
+      }
+    }
+    w.v = 16;
   }
   return w;
 }
@@ -5850,7 +5869,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.34</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.35</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
