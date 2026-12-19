@@ -1900,7 +1900,7 @@ const STAT_INFO = {
   '폰 엔딩': '킹과 폰만 남은 엔딩에서만 작동', '룩 엔딩': '룩과 폰만 남은 엔딩에서만 작동', '마이너 엔딩': '나이트·비숍만 남은 엔딩에서만 작동', '킹 활용': '엔딩에서 킹을 쓰는 능력', '마무리': '엔딩에서 유리할 때 승리로 끝내는 정확도',
   '집중력': '대국 후반까지 실수가 늘지 않는 정도, 훈련 효율', '정신력': '레이팅이 밀릴 때(-1%)·상대가 디펜딩 챔피언일 때(-5%) 기량 감소를 줄임, 실수 뒤 흔들림과 패배 후 멘탈 감소를 줄임', '시간 관리': '시간 배분과 시간패 방지, 래피드·블리츠·시간에 쫓길 때의 정확도', '자신감': '유리할 때 더 정확해짐', '투지': '불리할 때 기권을 늦추고 버팀', '끈기': '긴 대국에서 정확도 유지',
   '지구력': '대회 중 체력 소모 감소', '회복력': '휴식 효율', '자기 관리': '능력치가 덜 떨어짐', '근면': '훈련 체력 소모 감소', '꾸준함': '라운드마다 기량 기복(50 기준 ±3%)을 줄임',
-  '학습력': '훈련 효율의 핵심. 30 이상이면 세부 훈련이 열림', '경험 흡수': '대국 경험 보너스가 커짐', '복기 능력': '복기에서 얻는 경험이 커짐'
+  '학습력': '훈련 효율의 핵심. 30 이상이면 엔딩, 36 이상이면 멘탈·신체 집중 훈련이 열림(성장 훈련으로 처음부터 올릴 수 있음)', '경험 흡수': '대국 경험 보너스가 커짐', '복기 능력': '복기에서 얻는 경험이 커짐'
 };
 
 // 특성: 세부 선호(수 선택 확률)와 상황형 기량(%). 시작할 때 2개 고른다. NPC는 실제 기풍에 따라 여러 개를 가질 수 있다
@@ -2039,7 +2039,7 @@ const CARDS = [
   ['한 수 확인 습관', 'ta', { '실수 점검': 1.4, '집중력': 0.4 }, 9, 0, 0],
   ['전술 특강', 'ta', { '수읽기': 1.1, '계산 깊이': 1.0, '메이트 감지': 1.0 }, 14, 4, 1],
   ['형세 판단 문제집', 'st', { '형세 판단': 1.3, '예방 수': 0.6 }, 10, 0, 0],
-  ['고전 명국 연구', 'st', { '장기 계획': 1.3, '폰 구조': 0.8 }, 10, 0, 0],
+  ['고전 명국 연구', 'st', { '장기 계획': 1.3, '폰 구조': 0.8, '학습력': 0.3 }, 10, 0, 0],
   ['킹 공격 연구', 'st', { '공격 감각': 1.4, '창의성': 0.5 }, 12, 0, 0],
   ['우세 굳히기 연습', 'st', { '우세 굳히기': 1.3, '예방 수': 0.6 }, 12, 0, 0],
   ['폰 구조 노트', 'st', { '폰 구조': 1.4 }, 8, 0, 0],
@@ -2063,10 +2063,13 @@ const CARDS = [
   ['헬스장 PT', 'ph', { '지구력': 1.2, '근면': 0.8, '회복력': 0.7 }, 15, 5, 1],
   ['생활 루틴 만들기', 'ph', { '꾸준함': 1.3, '자기 관리': 0.6 }, 6, 0, 0],
   ['루틴 코칭', 'ph', { '꾸준함': 1.2, '집중력': 0.6, '근면': 0.5 }, 5, 5, 1],
-  ['복기 노트 쓰기', 'gr', { '복기 능력': 1.4, '경험 흡수': 0.6 }, 8, 0, 0],
+  ['복기 노트 쓰기', 'gr', { '복기 능력': 1.4, '경험 흡수': 0.6, '학습력': 0.4 }, 8, 0, 0],
   ['공부법 연구', 'gr', { '학습력': 1.1, '경험 흡수': 0.5 }, 8, 0, 0],
   ['변형 체스 두기', 'st', { '창의성': 1.3, '패턴 인식': 0.4 }, 8, 0, 0],
-  ['체스 커뮤니티에 질문', 'gr', { '경험 흡수': 0.9 }, 4, 0, -1]
+  ['체스 커뮤니티에 질문', 'gr', { '경험 흡수': 0.9 }, 4, 0, -1],
+  ['기보 따라 두기', 'gr', { '학습력': 1.0, '패턴 인식': 0.5 }, 8, 0, 0],
+  ['코치와 공부 계획 세우기', 'gr', { '학습력': 1.3, '복기 능력': 0.5 }, 6, 3, 1],
+  ['배운 것 설명해 보기', 'gr', { '학습력': 0.9, '형세 판단': 0.3 }, 5, 0, 0]
 ].map(([n, a, g, sta, money, q, sp], i) => ({ id: i, n, a, g, sta, money, q, sp }));
 const FOCUS = [
   { k: 'op', n: '오프닝', a: ['op'], d: '이론과 레퍼토리' },
@@ -2074,7 +2077,7 @@ const FOCUS = [
   { k: 'bal', n: '균형', a: [], d: '모든 분야를 고르게' },
   { k: 'en', n: '엔딩', a: ['en'], d: '엔딩 기술', lock: 30 },
   { k: 'mp', n: '멘탈·신체', a: ['me', 'ph'], d: '마음과 몸', lock: 36 },
-  { k: 'gr', n: '성장', a: ['gr'], d: '배우는 힘', lock: 44 }
+  { k: 'gr', n: '성장', a: ['gr'], d: '배우는 힘(학습력 올리기)' }
 ];
 
 // 휴식 카드: [이름, 체력, 멘탈, 능력치, 자금, 특수]
@@ -2546,12 +2549,12 @@ const PAST = n => !!LEGEND_BY[n] && !isActiveLeg(LEGEND_BY[n]);
 // 레이팅은 이 평가(능력치)에서 계산된다(능력치 → 레이팅). 기풍 프로필(LEG_PROF, STYLE_PROF)이 분야 안에서 강약을 더한다.
 // 표에 없는 현역 선수는 개별 정보가 부족해 기록 수준과 기풍으로 평가한다.
 const EVAL = {
-  '빌헬름 슈타이니츠': [82, 84, 90, 86, 86, 76, 86], '에마누엘 라스커': [80, 88, 90, 89, 95, 84, 85], '호세 라울 카파블랑카': [82, 90, 93, 96, 88, 85, 84],
-  '알렉산드르 알레힌': [90, 95, 88, 85, 90, 82, 90], '막스 에이버': [83, 89, 84, 82, 78, 80, 82], '미하일 보트비닉': [93, 88, 92, 88, 90, 84, 92],
+  '빌헬름 슈타이니츠': [82, 84, 90, 86, 86, 76, 86], '에마누엘 라스커': [80, 88, 90, 89, 95, 84, 85], '호세 라울 카파블랑카': [80.5, 88.5, 91.5, 94.5, 88, 85, 84],
+  '알렉산드르 알레힌': [91, 96, 89, 86, 90, 82, 90], '막스 에이버': [83, 89, 84, 82, 78, 80, 82], '미하일 보트비닉': [93, 88, 92, 88, 90, 84, 92],
   '바실리 스미슬로프': [84, 86, 92, 95, 88, 86, 85], '미하일 탈': [89, 102, 85, 87, 92, 74, 86], '티그란 페트로시안': [84, 86, 95, 88, 90, 84, 85],
-  '보리스 스파스키': [86, 90, 89, 87, 85, 82, 86], '바비 피셔': [96, 94, 93, 93, 92, 90, 93], '아나톨리 카르포프': [88, 88, 96, 93, 92, 86, 88],
-  '가리 카스파로프': [99, 96, 91, 88, 94, 92, 94], '블라디미르 크람니크': [96, 86, 94, 92, 86, 82, 90], '비스와나탄 아난드': [95, 93, 88, 86, 88, 84, 90],
-  '매그너스 칼슨': [88, 92, 96, 99, 96, 92, 95], '딩 리런': [92, 89, 92, 90, 80, 82, 90], '구케시 도마라주': [92, 91, 88, 86, 93, 90, 92],
+  '보리스 스파스키': [86, 90, 89, 87, 85, 82, 86], '바비 피셔': [96, 94, 93, 93, 92, 90, 93], '아나톨리 카르포프': [86.5, 86.5, 94.5, 91.5, 92, 86, 88],
+  '가리 카스파로프': [99, 96, 91, 88, 94, 92, 94], '블라디미르 크람니크': [94.5, 84.5, 92.5, 90.5, 86, 82, 90], '비스와나탄 아난드': [95, 93, 88, 86, 88, 84, 90],
+  '매그너스 칼슨': [86.5, 90.5, 94.5, 97.5, 96, 92, 95], '딩 리런': [91, 88, 91, 89, 80, 82, 90], '구케시 도마라주': [92, 91, 88, 86, 93, 90, 92],
   '알렉산드르 할리프만': [86, 84, 86, 85, 82, 80, 84], '루슬란 포노마료프': [87, 86, 89, 86, 82, 82, 86], '루스탐 카심잔노프': [88, 85, 86, 85, 83, 80, 84], '베셀린 토팔로프': [92, 94, 86, 85, 88, 84, 88],
   '폴 모피': [80, 92, 84, 82, 86, 80, 88], '아돌프 안데르센': [76, 92, 78, 78, 84, 78, 80], '요하네스 주커토르트': [80, 90, 84, 82, 80, 74, 82], '미하일 치고린': [80, 88, 80, 80, 82, 76, 80],
   '지그베르트 타라시': [86, 84, 86, 85, 84, 80, 85], '해리 필즈버리': [84, 92, 88, 86, 90, 78, 88], '카를 슐레히터': [82, 82, 88, 86, 82, 80, 82], '아키바 루빈스타인': [86, 84, 90, 95, 78, 78, 86],
@@ -2568,7 +2571,7 @@ const EVAL = {
   '주천': [79, 81, 80, 79, 80, 80, 82], '안토아네타 스테파노바': [80, 82, 80, 80, 82, 80, 82], '쉬위화': [78, 80, 78, 78, 80, 78, 80], '알렉산드라 코스테니우크': [81, 82, 80, 79, 82, 80, 82],
   '안나 우셰니나': [78, 80, 78, 78, 80, 78, 80], '마리야 무지추크': [81, 81, 80, 80, 82, 80, 82], '탄중이': [80, 81, 80, 80, 84, 80, 82], '안나 무지추크': [82, 82, 82, 82, 82, 80, 84],
   '알렉산드라 고랴치키나': [82, 81, 83, 82, 82, 82, 86], '레이팅제': [81, 83, 80, 79, 82, 80, 84], '자오쉐': [80, 82, 80, 80, 80, 78, 82],
-  '파비아노 카루아나': [97, 90, 90, 88, 84, 86, 90], '레본 아로니안': [92, 90, 89, 86, 82, 80, 90], '샤흐리야르 맘마디야로프': [92, 94, 88, 86, 84, 82, 86], '웨슬리 소': [90, 86, 90, 88, 84, 84, 88],
+  '파비아노 카루아나': [97.5, 90.5, 90.5, 88.5, 84, 86, 90], '레본 아로니안': [93, 91, 90, 87, 82, 80, 90], '샤흐리야르 맘마디야로프': [92, 94, 88, 86, 84, 82, 86], '웨슬리 소': [91, 87, 91, 89, 84, 84, 88],
   '막심 바시에 라그라브': [94, 91, 87, 85, 82, 82, 88], '히카루 나카무라': [88, 92, 87, 88, 94, 88, 88], '알렉산드르 그리슈크': [92, 86, 89, 86, 78, 80, 86], '알리레자 피로우자': [88, 94, 88, 86, 86, 90, 92],
   '아니시 기리': [96, 86, 90, 87, 82, 82, 88], '테이무르 라자보프': [94, 84, 90, 87, 82, 82, 86], '아르준 에리가이시': [86, 92, 87, 85, 88, 90, 90], '이안 네폼니아치': [90, 91, 86, 86, 84, 84, 88],
   '자보키르 신다로프': [88, 89, 88, 86, 88, 90, 92], '노디르베크 압두사토로프': [88, 90, 88, 86, 88, 88, 90], '라메시바부 프라그나난다': [88, 90, 87, 85, 86, 88, 90], '빈센트 카이머': [86, 88, 86, 85, 84, 88, 88],
@@ -3554,7 +3557,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   st0.first = reps.find(id => repById(id).cat === 'w'); st0.vsE4 = reps.find(id => repById(id).cat === 'e4'); st0.vsD4 = reps.find(id => repById(id).cat === 'd4'); st0.vsC4 = 'rsic';
   if (traits.includes('london')) st0.first = 'london';
   W = {
-    v: 13, year: 1, week: 1, ended: false, endReason: null,
+    v: 14, year: 1, week: 1, ended: false, endReason: null,
     p: {
       pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : r1(clamp(78 + gauss() * 6, 55, 100)), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: 16, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
@@ -3683,7 +3686,7 @@ function setPros(x) { x.born = (W?.year || 1) - x.age; x.base = protoCurve(x) + 
 const PROS_PER_YEAR = 20;
 // 과거 레전드를 유망주로: 실제 기량 근처에서 클 그릇(잠재력)과 실현 정도, 전성기 나이가 판마다 조금씩 다르다
 function legendProspect(L) {
-  const P = r1(clamp(ratingPot(L.peak) + 0.9 + gauss() * 1.2, 55, 99.5)), realize = clamp(0.99 + gauss() * 0.01, 0.96, 1);
+  const P = r1(clamp(ratingPot(L.peak) + 0.9 + gauss() * 0.7, 55, 99.5)), realize = clamp(0.99 + gauss() * 0.006, 0.97, 1);
   const peakAge = clamp((L.peakAge || 27) + ri(-2, 2), 19, 36), type = peakAge <= 22 ? 'early' : peakAge >= 31 ? 'late' : 'norm';
   // 지금 태어나는 설정이라 사라진 나라(소련) 대신 출신 지역의 지금 나라를 쓴다
   const NOW_NAT = { '미하일 보트비닉': 'RUS', '바실리 스미슬로프': 'RUS', '보리스 스파스키': 'RUS', '아나톨리 카르포프': 'RUS', '다비드 브론슈테인': 'UKR', '에핌 겔레르': 'UKR', '이사크 볼레슬랍스키': 'UKR', '레프 폴루가옙스키': 'BLR', '류드밀라 루덴코': 'UKR', '옐리자베타 비코바': 'RUS', '올가 룹초바': 'RUS' };
@@ -3732,8 +3735,8 @@ function yearProspects() {
   for (const x of W.rank.wd.filter(y => y.curve === 'p' && !y.legend && !y.alum && y.r < (isF(y) ? 2300 : 2400) && y.age >= 24)) { W.rank.wd.splice(W.rank.wd.indexOf(x), 1); W.rank.retired.push({ name: x.name, age: x.age, y: W.year }); }
 }
 // 세계 랭킹을 채우는 가상의 그랜드마스터
-function filler() {
-  const peak = ri(2560, 2700), pa = ri(24, 30), w = { name: fName(), nat: natPick(), peak, peakAge: pa, age: ri(19, 42), cat: 'N', style: pick(['bal', 'agg', 'solid', 'sharp', 'safe']), tr: [], real: false, titleN: 'GM' };
+function filler(young) {
+  const peak = ri(2560, 2700), pa = ri(24, 30), w = { name: fName(), nat: natPick(), peak, peakAge: pa, age: young ? ri(19, 25) : ri(19, 42), cat: 'N', style: pick(['bal', 'agg', 'solid', 'sharp', 'safe']), tr: [], real: false, titleN: 'GM' };
   syncPeak(w); w.base = ageCurve(w); w.r = Math.round(w.base + rnd(-15, 15)); return w;
 }
 function newcomer() {
@@ -3774,7 +3777,7 @@ function driftRankings(year) {
     const out = [];
     for (const x of W.rank.wd) {
       // 레이팅은 고정이 아니다: 해마다 몸 상태·의욕 같은 기복이 쌓이고, 전성기 전에는 도달점도 조금씩 흔들린다
-      x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 20;
+      x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 15;
       if (x.curve !== 'p' && x.age < x.peakAge && !x.real) bumpPeak(x, Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * 10)));
       x.base = (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + x.fm;
       const p = x.age >= 42 ? (x.age - 40) * 0.035 : 0;
@@ -3786,6 +3789,8 @@ function driftRankings(year) {
 
     }
     yearProspects();
+    // 은퇴로 빈 자리는 해마다 새로 올라온 그랜드마스터가 채운다(세계 랭킹이 점점 비지 않게)
+    for (let i = 0; i < 12 && W.rank.wd.length < 270; i++) W.rank.wd.push(filler(true));
     if (!W.rank.wd.some(x => x.name === W.rank.champ) && W.rank.champ !== W.p.name) {
       W.rank.wd.sort((a, b) => b.r - a.r); const nc = W.rank.wd[0];
       news(`세계 챔피언이 은퇴해 ${nc.name}이(가) 타이틀을 물려받았다`); W.rank.champ = nc.name;
@@ -4004,10 +4009,12 @@ function simReal() {
       (W.evHist ||= {}).olymp = { y, w: NAT_N[wn] || wn }; news(`체스 올림피아드: ${NAT_N[wn] || wn} 우승`); continue;
     }
     if (!pool || !pool.length) continue;
-    const top = Math.max(...pool.map(x => x.r)), ws = pool.map(x => Math.exp((x.r - top) / (ev.fmt === 'swiss' ? 70 : 55)));
-    let r = Math.random() * ws.reduce((a, b) => a + b, 0), win = pool[0]; for (let i = 0; i < pool.length; i++) { r -= ws[i]; if (r <= 0) { win = pool[i]; break; } }
+    // 우승자는 표시 레이팅이 아니라 실제 기량(기준 레이팅 + 그 주의 컨디션)으로 정한다. 레이팅이 높아서 더 이기고, 이겨서 더 오르는 되먹임을 막는다
+    const str = pool.map(x => (x.base ?? x.r) + gauss() * 25), top = Math.max(...str), ws = str.map(v => Math.exp((v - top) / (ev.fmt === 'swiss' ? 70 : 55)));
+    const tot = ws.reduce((a, b) => a + b, 0); let r = Math.random() * tot, win = pool[0], wi = 0; for (let i = 0; i < pool.length; i++) { r -= ws[i]; if (r <= 0) { win = pool[i]; wi = i; break; } }
     (W.evHist ||= {})[ev.id] = { y, w: win.name };
-    if (win.base != null) win.r = Math.round(win.r + ri(3, 8)); // 우승의 기세(시간이 지나면 원래 기량으로 돌아간다)
+    // 예상 밖 우승일수록 레이팅이 더 오른다(우승 후보가 이기면 거의 그대로). 시간이 지나면 원래 기량으로 돌아간다
+    if (win.base != null) win.r = Math.round(win.r + 8 * (1 - ws[wi] / tot));
     if (ev.sp === 'cand') W.challenger = win.name;
     if (ev.id !== 'olymp' && (ev.star >= 7 || ['cand', 'wcand', 'wcup', 'wwcup'].includes(ev.sp) || ev.star >= 6 && Math.random() < 0.35)) typeof pressEvent === 'function' && pressEvent('tourn', { ev: { ...ev, n: evDisp(ev).n }, win: win.name });
     if (ev.sp === 'wcand') W.wchallenger = win.name;
@@ -4218,7 +4225,11 @@ function trainingOffer(nOverride) {
   const f = FOCUS.find(x => x.k === W.tr.k), n = nOverride || 6 + (has('wide') ? 1 : 0);
   let pool = CARDS.filter(c => !(c.sp === 'expand' && !unlearned().length));
   let picks;
-  if (f.k === 'bal') picks = shuffle(pool.slice()).slice(0, n);
+  if (f.k === 'bal') {
+    // 균형: 고르게 섞되, 가장 뒤처진 분야 카드는 꼭 하나 넣는다(학습력처럼 놓치기 쉬운 능력도 자란다)
+    const av = AREAS.map(a => [a.k, areaAvg(W.p.stats, a.k)]).sort((x, y) => x[1] - y[1]), weak = shuffle(pool.filter(c => c.a === av[0][0]))[0];
+    picks = shuffle(pool.filter(c => c !== weak)).slice(0, weak ? n - 1 : n); if (weak) picks.push(weak);
+  }
   else { const inF = shuffle(pool.filter(c => f.a.includes(c.a))), out = shuffle(pool.filter(c => !f.a.includes(c.a))); picks = [...inF.slice(0, n - 2), ...out.slice(0, 2)]; }
   return picks.map(c => cardPreview(c, rnd(0.9, 1.1)));
 }
@@ -4240,7 +4251,9 @@ function cardPreview(c, rf) {
   const bm = (fxHas('goalok') ? 2 : 1) * (fxHas('goalbad') ? 0.7 : 1);
   const qG = c.q < 0 ? 0.65 : c.q > 0 ? 1.25 : 1;
   const gains = Object.entries(c.g).map(([s, b]) => {
-    const g = 3.4 * b * eff / 100 * areaM * qG * Math.max(0.12, 1 - S[s] / 124) * bm * growF(s);
+    // 배우는 힘(성장 분야)은 천천히 오른다. 다른 능력보다 한참 앞서 나가면 더 둔해진다
+    const grM = STAT_AREA[s] === 'gr' ? 0.45 * (S[s] > overall(S) + 20 ? 0.4 : 1) : 1;
+    const g = 3.4 * b * eff / 100 * areaM * qG * Math.max(0.12, 1 - S[s] / 124) * bm * growF(s) * grM;
     return { s, from: S[s], to: Math.min(SMAX, S[s] + g) };
   });
   const why = [];
@@ -4453,7 +4466,8 @@ function shapeOff(x) {
 }
 const EVAL_AK = ['op', 'ta', 'st', 'en', 'me', 'ph', 'gr'];
 let EVAL_CAL = 0;
-const WORLD_SHIFT = -50;   // 세계 전체 눈금: 모든 선수의 전성기 기량(체스 능력치)을 레이팅 50만큼 낮춘다   // 평가표 전체의 눈금(모두에게 같은 값). 기록 레이팅과 평균이 맞도록 한 번만 정한다
+const WORLD_SHIFT = -50;   // 세계 눈금: 최상위(2800 이상)는 50, 2550 이하는 0으로, 그 사이는 비례해서 낮춘다(순위는 그대로, 위쪽만 눌러 양극화를 줄인다)
+const topSquash = r0 => WORLD_SHIFT * clamp((r0 - 2550) / 250, 0, 1);   // 평가표 전체의 눈금(모두에게 같은 값). 기록 레이팅과 평균이 맞도록 한 번만 정한다
 const statsRating = S => { const ks = Object.keys(SKILL_W), w = ks.reduce((t, k) => t + SKILL_W[k], 0); return ratingOfLevel(ks.reduce((t, k) => t + SKILL_W[k] * (S[k] ?? 0), 0) / w); };
 const _PS = new WeakMap();
 // 전성기 능력치: 평가표(실존) 또는 생성된 수준(가상·정보 없는 선수) + 기풍 모양 + 성장 편차(dv). 레이팅은 여기서 나온다
@@ -4463,8 +4477,10 @@ function peakStats(x) {
   ALL_STATS.forEach(s => {
     const ar = STAT_AREA[s], chess = CHESS_AREAS.includes(ar);
     const base = e ? e[EVAL_AK.indexOf(ar)] + (chess ? EVAL_CAL : 0) : (x.lv0 ?? 60);
-    S[s] = clamp(base + off[s] + (chess ? (x.dv || 0) + WORLD_SHIFT / 27 : 0), 1, 100);
+    S[s] = base + off[s] + (chess ? (x.dv || 0) : 0);
   });
+  const sq = topSquash(statsRating(S)) / 27;
+  ALL_STATS.forEach(s => S[s] = clamp(S[s] + (CHESS_AREAS.includes(STAT_AREA[s]) ? sq : 0), 1, 100));
   _PS.set(x, { k: key, S }); return S;
 }
 // 실존 평가 선수는 평가표에서, 그 밖에는 만들어진 수준(lv0)에서 전성기 레이팅을 다시 계산한다
@@ -4475,7 +4491,7 @@ function syncPeak(x) {
 function bumpPeak(x, target) { x.dv = r1((x.dv || 0) + (target - x.peak) / 27); syncPeak(x); }
 (function calibrate() {
   const ls = LEGENDS.filter(L => EVAL[L.name]); let g = 0;
-  for (let it = 0; it < 3; it++) { EVAL_CAL = g; const d = ls.reduce((t, L) => t + statsRating(peakStats({ ...L, real: true })) - WORLD_SHIFT - L.peak, 0) / ls.length; g -= d / 27; }
+  for (let it = 0; it < 3; it++) { EVAL_CAL = g; const d = ls.reduce((t, L) => { const S = peakStats({ ...L, real: true }), r = statsRating(S); return t + r - topSquash(r) - L.peak; }, 0) / ls.length; g -= d / 27; }
   EVAL_CAL = r1(g);
   // 기록 레이팅은 recPeak로 남기고, 게임 속 전성기 레이팅은 능력치에서 나온 값을 쓴다
   for (const L of LEGENDS) { L.recPeak = L.peak; if (EVAL[L.name]) L.peak = statsRating(peakStats({ ...L, real: true })); }
@@ -4575,6 +4591,15 @@ function migrate(w) {
       x.r = Math.round(x.r + (x.base - b0)); if (x.best) x.best = Math.max(x.r, Math.round(x.best + (x.base - b0)));
     }
     w.v = 13;
+  }
+  if (w.v < 14) {
+    // 위쪽만 누르는 눈금으로 바꿈: 전성기·기준 레이팅을 다시 계산하고 현재 레이팅도 같은 만큼 옮긴다
+    for (const x of [...(w.rank?.wd || []), ...(w.rank?.pp || [])]) {
+      if (!x.peak) continue;
+      const b0 = x.base ?? x.r; syncPeak(x); x.base = (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + (x.fm || 0);
+      x.r = Math.round(x.r + (x.base - b0)); if (x.best) x.best = Math.max(x.r, Math.round(x.best + (x.base - b0)));
+    }
+    w.v = 14;
   }
   return w;
 }
@@ -5714,7 +5739,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.31</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.32</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -5912,7 +5937,7 @@ function tourCard(t, now) {
 }
 function featHTML() {
   const fs = featuredGames(); if (!fs.length) return '';
-  return `<div class="panel"><div class="row sp"><b class="gold sm">이번 주 주요 경기</b><span class="xs mute">관람은 한 주를 쓰지 않아요</span></div>${fs.map((g, i) => `<button class="p2 row nw tap" style="width:100%;margin-top:8px;gap:8px;text-align:left" data-a="watch" data-v="${i}"><div style="flex:1;min-width:0"><div class="xs mute">${esc(g.title)} · ${esc(g.sub)}</div><div class="sm b ell">${esc(g.w.name)} <span class="gold num">${g.w.r}</span> <span class="mute">vs</span> ${esc(g.b.name)} <span class="gold num">${g.b.r}</span></div></div><span class="chip g">관람</span></button>`).join('')}</div>`;
+  return `<div class="panel"><div class="row sp"><b class="gold sm">이번 주 주요 경기</b><span class="xs mute">관람은 한 주를 쓰지 않아요</span></div>${fs.map((g, i) => `<button class="p2 row nw tap" style="width:100%;margin-top:8px;gap:8px;text-align:left" data-a="watch" data-v="${i}"><div style="flex:1;min-width:0"><div class="xs mute">${esc(g.title)} · ${esc(g.sub)}</div><div class="sm b ell">${esc(g.w.name)} <span class="gold num">${g.w.r}</span> <span class="mute">vs</span> ${esc(g.b.name)} <span class="gold num">${g.b.r}</span></div></div>${(() => { const lg = (W.wlog || {})[`f${absWeek()}-${g.key}`]; return lg && lg.done ? `<span class="chip">${lg.res} 다시보기</span>` : lg || UI.live[`f${absWeek()}-${g.key}`] ? '<span class="chip g">이어 보기</span>' : '<span class="chip g">관람</span>'; })()}</button>`).join('')}</div>`;
 }
 V.plan = () => {
   const now = absWeek(), F = UI.filt;
@@ -6147,7 +6172,36 @@ function moveListHTML(recs, cur, act) {
     return `${r.side === 0 ? `<span class="mute">${Math.floor(r.ply / 2) + 1}.</span>` : ''}${act ? `<button class="mvb${i === cur ? ' on' : ''}" data-a="${act}" data-v="${i}">${inner}</button>` : `<span${show ? ` style="color:${c[2]}"` : ''}>${inner}</span>`}`; }).join(' ');
 }
 // 관람: 선수 둘을 골라 처음부터 끝까지 지켜본다
-function startWatch(spec) { UI.watchSpec = spec; startMatch(); }
+// 한 번 본 경기는 기보가 남는다. 중간에 나가도 그 자리에서 이어 보고, 끝난 경기는 같은 기보로 다시 본다
+UI.live = {};
+function packRecs(recs) { return recs.map(r => [r.san, r.cls || 0, r.evW, r.evB ?? 0, r.bestSan || 0, r.drop || 0, r.diff ?? -1, r.best ? r.best.from + r.best.to : 0, r.book ? 1 : 0]); }
+function unpackRecs(a) {
+  const ch = new Chess();
+  return a.map((x, i) => { const mv = ch.move(x[0]); return { ply: i, side: i & 1, san: x[0], cls: x[1] || null, evW: x[2], evB: x[3], bestSan: x[4] || null, drop: x[5], diff: x[6] < 0 ? null : x[6], best: x[7] ? { from: x[7].slice(0, 2), to: x[7].slice(2, 4) } : null, book: !!x[8], fen: ch.fen(), from: mv.from, to: mv.to, piece: mv.piece, captured: mv.captured || null, flags: mv.flags }; });
+}
+function wlogPrune() {
+  const L = W.wlog || (W.wlog = {}), wk = absWeek(), tk = W.T ? `b${W.year}-${W.T.t.name}-${W.T.round}-` : null;
+  for (const k of Object.keys(L)) if (!(k.startsWith(`f${wk}-`) || (tk && k.startsWith(tk)))) delete L[k];
+}
+function specSnap(M, persist) {
+  const SP = M.spec, m = M.match; if (!SP || !SP.key) return;
+  wlogPrune();
+  W.wlog[SP.key] = { w: m.p[0].name, b: m.p[1].name, recs: packRecs(m.recs), done: !!m.over, res: m.result, reason: m.reason, clock: m.clock.slice(), opening: m.opening, inBook: m.inBook.slice(), bookLeft: (m.bookLeft || []).slice() };
+  if (SP.board !== undefined && W.T && m.over) { const T = W.T; if (!T.watch || T.watch.r !== T.round) T.watch = { r: T.round, res: {} }; T.watch.res[SP.board] = m.result === '1-0' ? 1 : m.result === '0-1' ? 0 : 0.5; }
+  if (persist) save();
+}
+function startWatch(spec) {
+  const k = spec.key, lg = k && W.wlog && W.wlog[k];
+  if (lg && lg.done) {   // 이미 끝까지 본 경기: 같은 기보를 다시 본다
+    UI.last = { recs: unpackRecs(lg.recs), result: lg.res, reason: lg.reason, p: [{ name: lg.w }, { name: lg.b }] };
+    UI.tmp = { ri: -1, rev: { white: true, friendly: false, spec: spec.back, title: `${spec.title} · ${lg.w} vs ${lg.b} · ${lg.res} ${lg.reason || ''}` } }; go('replay'); return;
+  }
+  const live = k && UI.live[k];
+  if (live && !live.match.over) {   // 같은 세션에서 보던 경기: 그 자리에서 이어 본다
+    UI.m = live; live.spec.back = spec.back; live.paused = false; UI.view = 'match'; render(); updateMatch(); live.timer = setTimeout(tick, 400); return;
+  }
+  UI.watchSpec = spec; if (lg) spec.resume = lg; startMatch();
+}
 async function stepOnce(M) {
   if (M.ai) await M.match.stepAI({ depth: M.speed === 'max' ? 8 : 10 });
   else M.match.step();
@@ -6170,6 +6224,7 @@ async function tick() {
   } catch (e) { console.error(e); if (M.ai) { M.ai = false; toast('엔진 오류', '이번 대국은 내장 엔진으로 이어서 둡니다', 'bad'); } }
   M.busy = false;
   if (UI.m !== M) return;
+  if (M.spec && M.spec.key && (M.match.over || M.match.recs.length - (M.snapAt || 0) >= 8)) { M.snapAt = M.match.recs.length; specSnap(M, true); }
   updateMatch();
   if (!M.match.over && !M.paused) M.timer = setTimeout(tick, sp[2] || 0);
 }
@@ -6216,7 +6271,13 @@ function startMatchNow(useAI) {
   if (SP) {
     const fw = fighterNpc(SP.ents[0]), fb = fighterNpc(SP.ents[1]);
     match = new Match(fw, fb, tcKind(SP.tc), { tc: SP.tc }); white = true;
+    const R = SP.resume; delete SP.resume;
+    if (R && R.w === fw.name && R.b === fb.name && R.recs.length) {   // 저장해 둔 지점부터 이어서
+      const recs = unpackRecs(R.recs); for (const r of recs) { match.ch.move(r.san); const k = match.ch.fen().split(' ').slice(0, 4).join(' '); match.seen[k] = (match.seen[k] || 0) + 1; }
+      match.recs = recs; match.evals = [0, ...recs.map(r => r.evW)]; match.ply = recs.length; match.clock = R.clock.slice(); match.opening = R.opening || ''; match.inBook = R.inBook || [false, false]; match.bookLeft = R.bookLeft || [true, true]; match.bubble = null;
+    }
     UI.m = { match, white, speed: UI.m?.speed || 1, paused: false, ai: !!useAI, spec: SP };
+    if (SP.key) UI.live[SP.key] = UI.m;
     UI.m.cast = new Cast(match, { tname: SP.title, round: SP.round || null, tcName: `${TC[tcKind(SP.tc)].n} ${tcName(SP.tc)}`, stakes: SP.stakes || '', big: true, crew: pickCrew(SP.ents.map(x => x.name), SP.region) });
     document.getElementById('toasts').innerHTML = '';
     UI.view = 'match'; render(); updateMatch();
@@ -6271,7 +6332,7 @@ V.learn = () => {
 V.replay = () => {
   const m = UI.last, i = UI.tmp.ri ?? -1, r = m.recs[i], flip = !UI.tmp.rev.white;
   const arw = r && r.best && CLS_BAD.includes(r.cls) && (r.best.from !== r.from || r.best.to !== r.to) ? [{ from: r.best.from, to: r.best.to, c: 'g' }] : null;
-  return `${hud()}<div class="pad"><div class="row sp"><b>경기 다시보기</b><span class="sm mute">${i + 1} / ${m.recs.length}</span></div>
+  return `${hud()}<div class="pad">${UI.tmp.rev.title ? `<div class="xs mute ell" style="margin-bottom:4px">${esc(UI.tmp.rev.title)}</div>` : ''}<div class="row sp"><b>경기 다시보기</b><span class="sm mute">${i + 1} / ${m.recs.length}</span></div>
   <div style="margin:8px 0">${boardHTML(r ? r.fen : 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', flip, r ? [r.from, r.to] : null, arw, UI.tmp.rev.friendly, r ? { sq: r.to, cls: r.cls } : null)}</div>
   <div class="panel sm" style="min-height:52px;padding:8px 12px">${r ? moveInfo(r, flip) + (r.comment ? `<div class="xs" style="margin-top:4px">${esc(r.comment)}</div>` : '') + (arw ? '<div class="xs mute">초록 화살표: 더 좋았던 수</div>' : '') : '처음 배치'}</div>
   <div class="spd" style="margin-top:8px"><button data-a="ri" data-v="-1">처음</button><button data-a="ri" data-v="${Math.max(-1, i - 1)}">이전</button><button data-a="ri" data-v="${Math.min(m.recs.length - 1, i + 1)}">다음</button><button data-a="ri" data-v="${m.recs.length - 1}">끝</button><button data-a="back">닫기</button></div>
@@ -6405,11 +6466,11 @@ const A = {
   pread(id) { const x = (W.press?.items || []).find(y => y.id === +id); if (x) showSheet(pressDetail(x)); },
   closeSheet() { document.getElementById('sheet')?.remove(); },
   license() { go('license'); },
-  watch(i) { const g = featuredGames()[+i]; if (!g) return; const ew = worldEntry(g.w), eb = worldEntry(g.b); startWatch({ title: g.title, sub: g.sub, tc: g.tc, ents: [ew, eb], region: g.region, back: UI.view, stakes: g.key === 'dream' ? '순위와 상관없이 실력만 겨루는 특별 대국입니다.' : '' }); },
-  watchB(i) { const T = W.T, pr = T.pair[+i]; if (!pr || pr.b === null) return; const a = T.ps[pr.w], b = T.ps[pr.b]; startWatch({ title: T.t.name, sub: `${T.round}라운드 ${+i + 1}번 보드`, round: T.round, tc: T.t.tc, ents: [a, b], board: +i, back: 'round', region: T.t.abroad }); },
-  watchQuit() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const back = M.spec.back; UI.m = null; UI.tmp = {}; go(back); },
-  watchEnd() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const SP = M.spec, m = M.match; if (SP.board !== undefined && W.T && m.over) { const T = W.T; if (!T.watch || T.watch.r !== T.round) T.watch = { r: T.round, res: {} }; T.watch.res[SP.board] = m.result === '1-0' ? 1 : m.result === '0-1' ? 0 : 0.5; save(); } UI.m = null; UI.tmp = {}; go(SP.back); },
-  watchReplay() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const SP = M.spec, m = M.match; if (SP.board !== undefined && W.T && m.over) { const T = W.T; if (!T.watch || T.watch.r !== T.round) T.watch = { r: T.round, res: {} }; T.watch.res[SP.board] = m.result === '1-0' ? 1 : m.result === '0-1' ? 0 : 0.5; save(); } UI.last = m; UI.m = null; UI.tmp = { ri: -1, rev: { white: true, friendly: false, spec: SP.back } }; go('replay'); },
+  watch(i) { const g = featuredGames()[+i]; if (!g) return; const ew = worldEntry(g.w), eb = worldEntry(g.b); startWatch({ key: `f${absWeek()}-${g.key}`, title: g.title, sub: g.sub, tc: g.tc, ents: [ew, eb], region: g.region, back: UI.view, stakes: g.key === 'dream' ? '순위와 상관없이 실력만 겨루는 특별 대국입니다.' : '' }); },
+  watchB(i) { const T = W.T, pr = T.pair[+i]; if (!pr || pr.b === null) return; const a = T.ps[pr.w], b = T.ps[pr.b]; startWatch({ key: `b${W.year}-${T.t.name}-${T.round}-${+i}`, title: T.t.name, sub: `${T.round}라운드 ${+i + 1}번 보드`, round: T.round, tc: T.t.tc, ents: [a, b], board: +i, back: 'round', region: T.t.abroad }); },
+  watchQuit() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); M.paused = true; specSnap(M, true); const back = M.spec.back; UI.m = null; UI.tmp = {}; go(back); },
+  watchEnd() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const SP = M.spec, m = M.match; specSnap(M, true); UI.m = null; UI.tmp = {}; go(SP.back); },
+  watchReplay() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const SP = M.spec, m = M.match; specSnap(M, true); UI.last = m; UI.m = null; UI.tmp = { ri: -1, rev: { white: true, friendly: false, spec: SP.back } }; go('replay'); },
   speed(k) { UI.m.speed = k === 'max' ? 'max' : +k; document.querySelectorAll('.spd button[data-a=speed]').forEach(b => b.classList.toggle('on', b.dataset.v == k)); if (!UI.m.paused && !UI.m.match.over) { clearTimeout(UI.m.timer); if (!UI.m.busy) tick(); } },
   pause() { const M = UI.m; M.paused = !M.paused; document.getElementById('pz').textContent = M.paused ? '재생' : '멈춤'; if (!M.paused) tick(); },
   toReview() {
