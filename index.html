@@ -3557,7 +3557,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   st0.first = reps.find(id => repById(id).cat === 'w'); st0.vsE4 = reps.find(id => repById(id).cat === 'e4'); st0.vsD4 = reps.find(id => repById(id).cat === 'd4'); st0.vsC4 = 'rsic';
   if (traits.includes('london')) st0.first = 'london';
   W = {
-    v: 14, year: 1, week: 1, ended: false, endReason: null,
+    v: 15, year: 1, week: 1, ended: false, endReason: null,
     p: {
       pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : r1(clamp(78 + gauss() * 6, 55, 100)), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: 16, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
@@ -3686,8 +3686,10 @@ function setPros(x) { x.born = (W?.year || 1) - x.age; x.base = protoCurve(x) + 
 const PROS_PER_YEAR = 20;
 // 과거 레전드를 유망주로: 실제 기량 근처에서 클 그릇(잠재력)과 실현 정도, 전성기 나이가 판마다 조금씩 다르다
 function legendProspect(L) {
-  const P = r1(clamp(ratingPot(L.peak) + 0.9 + gauss() * 0.7, 55, 99.5)), realize = clamp(0.99 + gauss() * 0.006, 0.97, 1);
-  const peakAge = clamp((L.peakAge || 27) + ri(-2, 2), 19, 36), type = peakAge <= 22 ? 'early' : peakAge >= 31 ? 'late' : 'norm';
+  const P = r1(clamp(ratingPot(L.peak) + 0.9 + gauss() * 0.8, 55, 99.5));
+  // 대부분은 제 기량에 가깝게 크지만, 환경·부상·의욕 때문에 덜 피는 경우도 가끔 있다(8%)
+  const realize = Math.random() < 0.08 ? rnd(0.93, 0.975) : clamp(0.99 + gauss() * 0.007, 0.97, 1);
+  const peakAge = clamp(Math.round((L.peakAge || 27) + gauss() * 2), 19, 36), type = peakAge <= 22 ? 'early' : peakAge >= 31 ? 'late' : 'norm';
   // 지금 태어나는 설정이라 사라진 나라(소련) 대신 출신 지역의 지금 나라를 쓴다
   const NOW_NAT = { '미하일 보트비닉': 'RUS', '바실리 스미슬로프': 'RUS', '보리스 스파스키': 'RUS', '아나톨리 카르포프': 'RUS', '다비드 브론슈테인': 'UKR', '에핌 겔레르': 'UKR', '이사크 볼레슬랍스키': 'UKR', '레프 폴루가옙스키': 'BLR', '류드밀라 루덴코': 'UKR', '옐리자베타 비코바': 'RUS', '올가 룹초바': 'RUS' };
   const x = { name: L.name, nat: NOW_NAT[L.name] || (L.nat === 'URS' ? 'RUS' : L.nat), g: L.cat === 'W' ? 'F' : 'M', cat: L.cat === 'W' ? 'W' : 'N', leg: L.cat, style: L.style, first: L.first, vsE4: L.vsE4, vsD4: L.vsD4, tr: L.tr,
@@ -3708,11 +3710,14 @@ function alumniProspect(a) {
   while (x.age < 21 && protoCurve(x) < 2000) x.age++;
   setPros(x); return x;
 }
-// 아직 등장하지 않은 레전드·내 선수 출신 중 올해 차례인 선수
+// 레전드·내 선수 출신의 등장은 정해진 일정이 없다. 해마다 각자 작은 확률로 이 세계에 재능으로 나타나고,
+// 끝내 나타나지 않는 레전드도 있다(한 판에 평균 시작 6명 안팎, 첫 10년 누적 18명 안팎, 30년 누적 34명 안팎)
+const LEG_P0 = 0.12, LEG_PY = 0.03, ALUM_P0 = 0.1, ALUM_PY = 0.04;
+const legP = name => LEG_PY * (0.7 + hashN(name + (W.seed || ''), 7) * 0.6);   // 사람마다 조금씩 다르다(판마다 다름)
 function legendArrivals() {
   const out = [];
-  for (const q of W.alumQ || []) if (!q.done && q.y <= W.year) { q.done = true; const x = alumniProspect(q.a); W.rank.pp.push(x); out.push(x); }
-  for (const q of W.legQ || []) if (!q.done && q.y <= W.year) { q.done = true; const L = LEGEND_BY[q.name]; if (!L) continue; const x = legendProspect(L); W.rank.pp.push(x); out.push(x); }
+  for (const q of W.alumQ || []) if (!q.done && Math.random() < ALUM_PY) { q.done = true; const x = alumniProspect(q.a); W.rank.pp.push(x); out.push(x); }
+  for (const q of W.legQ || []) if (!q.done && Math.random() < legP(q.name)) { q.done = true; const L = LEGEND_BY[q.name]; if (!L) continue; const x = legendProspect(L); W.rank.pp.push(x); out.push(x); }
   if (out.length) news(`새 유소년 등장: ${out.map(x => `${x.name}(${x.age}세)`).join(', ')}`);
   return out;
 }
@@ -3754,20 +3759,21 @@ function makeKr() {
 }
 function pickWChamp() { const L = womenList(); if (!L.length) return; W.rank.wchamp = pick(L.slice(0, 4)).name; }
 function makeRankings(alumni) {
-  // 현역 선수 + 가상 그랜드마스터로 세계 랭킹을 꾸리고, 과거 레전드는 언제 태어날지 정해 둔다
+  // 현역 선수 + 가상 그랜드마스터로 세계 랭킹을 꾸리고, 과거 레전드는 해마다 확률로 나타난다
   const wd = [...LEGENDS.filter(isActiveLeg).map(mkWorld), ...Array.from({ length: 70 }, () => filler())].sort((a, b) => b.r - a.r);
   const kr = makeNatList(myNat());
   const ch = wd.find(x => x.name === '자보키르 신다로프') || wd.filter(x => x.cat === 'C').sort((a, b) => b.r - a.r)[0];   // 현 세계 챔피언
   W.rank = { wd, kr, champ: ch.name, champYear: 0, retired: [], pp: [] };
-  W.legQ = shuffle(LEGENDS.filter(x => !isActiveLeg(x)).map(x => x.name)).map((name, i) => ({ name, y: i < 14 ? 0 : ri(1, 20) }));
+  W.seed = ri(1, 1e9);
+  W.legQ = LEGENDS.filter(x => !isActiveLeg(x)).map(x => ({ name: x.name }));
   seedProspects();
-  for (const q of W.legQ.filter(q => q.y === 0)) { q.done = true; const x = legendProspect(LEGEND_BY[q.name]); x.age = Math.min(19, x.age + ri(0, 5)); setPros(x); W.rank.pp.push(x); }
+  for (const q of W.legQ.filter(() => Math.random() < LEG_P0)) { q.done = true; const x = legendProspect(LEGEND_BY[q.name]); x.age = Math.min(19, x.age + ri(0, 5)); setPros(x); W.rank.pp.push(x); }
   // 다른 슬롯에서 은퇴한 내 선수들: 60% 확률로 이 세계에 유망주로 태어난다(시기는 무작위, 특성과 잠재력만 물려받는다)
-  W.alumQ = (alumni || []).filter(a => a && a.name && Math.random() < 0.6).map(a => ({ a, y: Math.random() < 0.25 ? 0 : ri(1, 24) }));
-  for (const q of W.alumQ.filter(q => q.y === 0)) { q.done = true; const x = alumniProspect(q.a); x.age = Math.min(19, x.age + ri(0, 5)); setPros(x); W.rank.pp.push(x); }
+  W.alumQ = (alumni || []).filter(a => a && a.name).map(a => ({ a }));
+  for (const q of W.alumQ.filter(() => Math.random() < ALUM_P0)) { q.done = true; const x = alumniProspect(q.a); x.age = Math.min(19, x.age + ri(0, 5)); setPros(x); W.rank.pp.push(x); }
   pickWChamp();
   news(`현 세계 챔피언은 ${ch.name}`);
-  log(`현역 선수들이 뛰는 세계. 과거의 레전드는 이 세계에서 아직 태어나지 않았고, 언젠가 유소년으로 나타난다. 세계 챔피언은 ${ch.name}.`);
+  log(`현역 선수들이 뛰는 세계. 과거의 레전드는 이 세계에서 아직 태어나지 않았다. 해마다 누군가 유소년 재능으로 나타날 수 있지만, 끝내 나타나지 않는 레전드도 있다. 세계 챔피언은 ${ch.name}.`);
 }
 function driftRankings(year) {
   for (const x of W.rank.wd) { x.r = Math.round(x.r + (x.base - x.r) * 0.08 + rnd(-5, 5)); x.best = Math.max(x.best || 0, x.r); }
@@ -4660,7 +4666,7 @@ function migrate(w) {
       const gone = w.rank.wd.filter(x => LEGEND_BY[x.name] && !isActiveLeg(LEGEND_BY[x.name]));
       w.rank.wd = w.rank.wd.filter(x => !gone.includes(x));
       for (let i = 0; i < 40; i++) w.rank.wd.push(filler());
-      w.legQ = shuffle(gone.map(x => x.name)).map((name, i) => ({ name, y: w.year + (i < 6 ? 0 : ri(1, 22)) }));
+      w.legQ = gone.map(x => ({ name: x.name }));
       legendArrivals();
       if (!w.rank.wd.some(x => x.name === w.rank.champ) && w.rank.champ !== w.p.name) { const c = w.rank.wd.filter(x => x.cat === 'C')[0] || w.rank.wd.slice().sort((a, b) => b.r - a.r)[0]; w.rank.champ = c.name; news(`세계 개편: 세계 챔피언은 ${c.name}`); }
       if (w.challenger && !w.rank.wd.some(x => x.name === w.challenger)) w.challenger = null;
@@ -4699,6 +4705,12 @@ function migrate(w) {
       x.r = Math.round(x.r + (x.base - b0)); if (x.best) x.best = Math.max(x.r, Math.round(x.best + (x.base - b0)));
     }
     w.v = 14;
+  }
+  if (w.v < 15) {
+    // 레전드 등장: 정해진 일정 → 해마다 확률
+    for (const q of w.legQ || []) delete q.y;
+    for (const q of w.alumQ || []) delete q.y;
+    w.seed ||= ri(1, 1e9); w.v = 15;
   }
   return w;
 }
@@ -5838,7 +5850,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.33</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.34</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
