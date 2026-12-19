@@ -3759,7 +3759,7 @@ function makeRankings(alumni) {
   const kr = makeNatList(myNat());
   const ch = wd.find(x => x.name === '자보키르 신다로프') || wd.filter(x => x.cat === 'C').sort((a, b) => b.r - a.r)[0];   // 현 세계 챔피언
   W.rank = { wd, kr, champ: ch.name, champYear: 0, retired: [], pp: [] };
-  W.legQ = shuffle(LEGENDS.filter(x => !isActiveLeg(x)).map(x => x.name)).map((name, i) => ({ name, y: i < 12 ? 0 : ri(1, 24) }));
+  W.legQ = shuffle(LEGENDS.filter(x => !isActiveLeg(x)).map(x => x.name)).map((name, i) => ({ name, y: i < 14 ? 0 : ri(1, 20) }));
   seedProspects();
   for (const q of W.legQ.filter(q => q.y === 0)) { q.done = true; const x = legendProspect(LEGEND_BY[q.name]); x.age = Math.min(19, x.age + ri(0, 5)); setPros(x); W.rank.pp.push(x); }
   // 다른 슬롯에서 은퇴한 내 선수들: 60% 확률로 이 세계에 유망주로 태어난다(시기는 무작위, 특성과 잠재력만 물려받는다)
@@ -3978,16 +3978,21 @@ function seeded(seed) { let x = seed * 9301 + 49297; return () => { x = (x * 930
 function featuredGames() {
   const y = W.year, wk = W.week, L = W.rank.wd.slice().sort((a, b) => b.r - a.r), rnd0 = seeded(absWeek()), out = [], me = W.p.name;
   const byName = n => L.find(x => x.name === n) || womenList().find(x => x.name === n);
-  const evs = REAL_EVENTS.filter(ev => evOn(ev, y) && ev.wk === wk && ev.id !== 'olymp' && !(ev.id === 'uschamp' && myNat() === 'USA') && !(W.T && W.T.t.real === ev.id)).sort((a, b) => b.star - a.star);
+  // 타이틀 매치
+  const evs = REAL_EVENTS.filter(ev => evOn(ev, y) && ev.wk === wk && (ev.sp === 'wcm' || ev.id === 'wwcm') && !(W.T && W.T.t.real === ev.id));
   for (const ev of evs) {
-    if (out.length >= 2) break;
     let a, b;
     if (ev.sp === 'wcm') { if (W.rank.champ === me || W.p.qual.wcm === y) continue; a = byName(W.rank.champ); b = byName(W.challenger) || L.find(x => x !== a); }
-    else if (ev.id === 'wwcm') { if (W.rank.wchamp === me || W.p.qual.wwcm === y) continue; const WL = womenList(); a = WL.find(x => x.name === W.rank.wchamp); b = WL.find(x => x.name === W.wchallenger && x !== a) || WL.find(x => x !== a); }
-    else { const pool = realPool(ev, L).filter(x => x.name !== me); if (pool.length < 2) continue; const i = Math.floor(rnd0() * Math.min(3, pool.length)); a = pool[i]; b = pool.filter(x => x !== a)[Math.floor(rnd0() * Math.min(4, pool.length - 1))]; }
+    else { if (W.rank.wchamp === me || W.p.qual.wwcm === y) continue; const WL = womenList(); a = WL.find(x => x.name === W.rank.wchamp); b = WL.find(x => x.name === W.wchallenger && x !== a) || WL.find(x => x !== a); }
     if (!a || !b) continue;
     if (rnd0() < 0.5) [a, b] = [b, a];
-    out.push({ key: ev.id, title: evDisp(ev).n, sub: ev.sp === 'wcm' || ev.id === 'wwcm' ? '타이틀 매치' : '주요 대국', tc: ev.tc || [5400, 30], star: ev.star, w: a, b, region: ev.abroad });
+    out.push({ key: ev.id, title: evDisp(ev).n, sub: '타이틀 매치', tc: ev.tc || [7200, 30], star: ev.star, w: a, b, region: ev.abroad });
+  }
+  // 진행 중인 대회: 이번 라운드의 가장 큰 판
+  for (const Lv of (W.live || []).filter(x => !x.done).sort((p, q) => q.star - p.star).slice(0, 2)) {
+    let bi = -1, bv = -1; Lv.pair.forEach((pr, i) => { if (pr.b === null) return; const v = Lv.ps[pr.w].r + Lv.ps[pr.b].r; if (v > bv) { bv = v; bi = i; } });
+    if (bi < 0) continue; const pr = Lv.pair[bi], a = liveFind(Lv.ps[pr.w].name), b = liveFind(Lv.ps[pr.b].name); if (!a || !b) continue;
+    out.push({ key: 'live' + Lv.uid, wkey: liveKey(Lv, Lv.round + 1, bi), live: { uid: Lv.uid, rd: Lv.round + 1, bd: bi }, title: Lv.name, sub: `${Lv.round + 1}라운드 ${bi + 1}번 보드`, tc: Lv.tc, star: Lv.star, w: a, b, region: Lv.region });
   }
   const top = L.slice(0, 12).filter(x => x.name !== me);
   if (top.length >= 2) { const i = Math.floor(rnd0() * top.length); let j = Math.floor(rnd0() * (top.length - 1)); if (j >= i) j++; out.push({ key: 'dream', title: '이번 주 화제의 대결', sub: '세계 상위권 특별 대국', tc: [5400, 30], star: 6, w: top[i], b: top[j] }); }
@@ -3996,6 +4001,7 @@ function featuredGames() {
 function watchedRes(i) { const T = W.T; return T && T.watch && T.watch.r === T.round ? T.watch.res[i] : undefined; }
 function simReal() {
   const now = absWeek(), y = W.year;
+  liveTick();
   for (const ev of REAL_EVENTS) {
     if (!evOn(ev, y) || (y - 1) * 52 + ev.wk !== now) continue;
     if (W.T && W.T.t.real === ev.id) continue;
@@ -4009,17 +4015,110 @@ function simReal() {
       (W.evHist ||= {}).olymp = { y, w: NAT_N[wn] || wn }; news(`체스 올림피아드: ${NAT_N[wn] || wn} 우승`); continue;
     }
     if (!pool || !pool.length) continue;
-    // 우승자는 표시 레이팅이 아니라 실제 기량(기준 레이팅 + 그 주의 컨디션)으로 정한다. 레이팅이 높아서 더 이기고, 이겨서 더 오르는 되먹임을 막는다
-    const str = pool.map(x => (x.base ?? x.r) + gauss() * 25), top = Math.max(...str), ws = str.map(v => Math.exp((v - top) / (ev.fmt === 'swiss' ? 70 : 55)));
-    const tot = ws.reduce((a, b) => a + b, 0); let r = Math.random() * tot, win = pool[0], wi = 0; for (let i = 0; i < pool.length; i++) { r -= ws[i]; if (r <= 0) { win = pool[i]; wi = i; break; } }
-    (W.evHist ||= {})[ev.id] = { y, w: win.name };
-    // 예상 밖 우승일수록 레이팅이 더 오른다(우승 후보가 이기면 거의 그대로). 시간이 지나면 원래 기량으로 돌아간다
-    if (win.base != null) win.r = Math.round(win.r + 8 * (1 - ws[wi] / tot));
-    if (ev.sp === 'cand') W.challenger = win.name;
-    if (ev.id !== 'olymp' && (ev.star >= 7 || ['cand', 'wcand', 'wcup', 'wwcup'].includes(ev.sp) || ev.star >= 6 && Math.random() < 0.35)) typeof pressEvent === 'function' && pressEvent('tourn', { ev: { ...ev, n: evDisp(ev).n }, win: win.name });
-    if (ev.sp === 'wcand') W.wchallenger = win.name;
-    if (ev.star >= 6 || ev.npc || ev.id === 'wjunior' || ev.id === 'korea_ch') news(`${evDisp(ev).n}: ${win.name} 우승`);
+    liveStart(ev, pool);
   }
+}
+// 대회가 끝나면: 기록·도전자·기사·소식
+function realFinish(ev, win) {
+  const y = W.year;
+  (W.evHist ||= {})[ev.id] = { y, w: win.name };
+  if (ev.sp === 'cand') W.challenger = win.name;
+  if (ev.star >= 7 || ['cand', 'wcand', 'wcup', 'wwcup'].includes(ev.sp) || ev.star >= 6 && Math.random() < 0.35) typeof pressEvent === 'function' && pressEvent('tourn', { ev: { ...ev, n: evDisp(ev).n }, win: win.name });
+  if (ev.sp === 'wcand') W.wchallenger = win.name;
+  if (ev.star >= 6 || ev.npc || ev.id === 'wjunior' || ev.id === 'korea_ch') news(`${evDisp(ev).n}: ${win.name} 우승`);
+}
+
+// ===== 진행형 대회: 다른 선수들의 대회도 한 판씩 실제로 치러진다 =====
+// 라운드마다 대진이 나오고, 판마다 결과가 쌓여 순위가 바뀐다. 진행 중인 라운드의 판은 골라서 관람할 수 있고, 관람한 판은 그 결과가 그대로 기록된다
+const liveFind = name => W.rank.wd.find(x => x.name === name) || (W.rank.pp || []).find(x => x.name === name) || W.rank.kr.find(x => x.name === name);
+const liveStr = (L, e) => { const x = liveFind(e.name); return (x ? (x.base ?? x.r) : e.r) + (e.f || 0); };
+function liveStart(ev, pool) {
+  W.live ||= []; W.liveSeq = (W.liveSeq || 0) + 1;
+  let ps = pool.slice();
+  if (ev.fmt === 'ko') { let n = 2; while (n * 2 <= Math.min(ev.size || 64, ps.length)) n *= 2; ps = ps.slice(0, n); }
+  else if (ps.length > (ev.size || ps.length)) { const keep = ps.slice(0, Math.max(2, ev.size - 2)), rest = shuffle(ps.slice(keep.length)); ps = [...keep, ...rest.slice(0, ev.size - keep.length)]; }
+  if (ps.length < 2) return;
+  const fmt = ev.fmt === 'match' ? 'rr2' : ev.fmt, n = ps.length;
+  const L = { uid: W.liveSeq, id: ev.id, name: evDisp(ev).n, star: ev.star, fmt, tc: ev.tc || [5400, 30], region: ev.abroad, start: absWeek(), round: 0, pair: [], hist: [], wres: {}, done: false,
+    ps: ps.map((x, i) => ({ id: i, name: x.name, nat: x.nat, r: x.r, f: Math.round(gauss() * 25), sc: 0, opp: [], col: [], res: [], alive: true, out: 0 })) };
+  if (fmt === 'rr' || fmt === 'rr2') { L.sched = berger(n % 2 ? n + 1 : n, fmt === 'rr2').map(rd => rd.map(x => ({ w: x.w >= n ? null : x.w, b: x.b >= n ? null : x.b })).map(x => x.w === null ? { w: x.b, b: null } : x)); L.rounds = L.sched.length; }
+  else if (fmt === 'ko') L.rounds = 2 * Math.round(Math.log2(n));
+  else L.rounds = Math.min(ev.rounds || 9, n - 1);
+  L.weeks = L.tc[0] < 3600 ? 1 : clamp(Math.ceil(L.rounds / 6), 1, 3);
+  L.ev = ev.id;
+  livePair(L); W.live.push(L);
+}
+function liveDue(L, wk = absWeek()) { return Math.min(L.rounds, Math.ceil(L.rounds * (wk - L.start + 1) / L.weeks)); }
+function livePair(L) {
+  const r = L.round;   // 다음 라운드(0부터)
+  if (L.sched) { L.pair = L.sched[r].map(x => ({ ...x })); return; }
+  if (L.fmt === 'ko') {
+    if (r % 2 === 0) { const al = L.ps.filter(x => x.alive).sort((a, b) => b.r - a.r), pr = []; for (let i = 0; i < al.length / 2; i++) { const a = al[i], b = al[al.length - 1 - i]; pr.push(Math.random() < 0.5 ? { w: a.id, b: b.id } : { w: b.id, b: a.id }); } L.pair = pr; }
+    else L.pair = L.pair.map(x => ({ w: x.b, b: x.w }));
+    return;
+  }
+  const list = L.ps.slice().sort((a, b) => b.sc - a.sc || b.r - a.r), used = new Set(), pairs = [];
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i]; if (used.has(a.id)) continue;
+    const b = list.slice(i + 1).find(x => !used.has(x.id) && !a.opp.includes(x.id)) || list.slice(i + 1).find(x => !used.has(x.id));
+    if (!b) { used.add(a.id); pairs.push({ w: a.id, b: null }); continue; }
+    used.add(a.id); used.add(b.id);
+    const cw = x => x.col.filter(c => c === 'w').length - x.col.filter(c => c === 'b').length;
+    pairs.push(cw(a) < cw(b) || (cw(a) === cw(b) && Math.random() < 0.5) ? { w: a.id, b: b.id } : { w: b.id, b: a.id });
+  }
+  // 바이는 맨 뒤 보드로
+  L.pair = [...pairs.filter(x => x.b !== null), ...pairs.filter(x => x.b === null)];
+}
+const liveKey = (L, rd, bd) => `e${L.uid}-${rd}-${bd}`;
+// 지금 라운드를 끝낸다: 관람한 판은 그 결과, 나머지는 기량대로 빠르게 치른다
+function liveAdvance(L) {
+  if (L.done) return;
+  const rd = L.round + 1, out = [];
+  L.pair.forEach((pr, i) => {
+    const a = L.ps[pr.w];
+    if (pr.b === null) { a.sc += 1; a.res.push('bye'); out.push({ w: pr.w, b: null, s: 1 }); return; }
+    const b = L.ps[pr.b];
+    const s = L.wres[i] !== undefined ? L.wres[i] : quickResult(liveStr(L, a), liveStr(L, b));
+    a.sc += s; b.sc += 1 - s; a.opp.push(b.id); b.opp.push(a.id); a.col.push('w'); b.col.push('b'); a.res.push(s); b.res.push(1 - s);
+    // 세계 레이팅도 판마다 움직인다
+    const xa = liveFind(a.name), xb = liveFind(b.name);
+    if (xa && xb) { const e = EXP(xa.r, xb.r); xa.r = Math.round(xa.r + 6 * (s - e)); xb.r = Math.round(xb.r + 6 * ((1 - s) - (1 - e))); }
+    out.push({ w: pr.w, b: pr.b, s });
+    // 끝까지 보지 않은 관람은 이 결과로 닫는다
+    const k = liveKey(L, rd, i); if (W.wlog && W.wlog[k] && !W.wlog[k].done) delete W.wlog[k]; if (typeof UI !== 'undefined' && UI.live) delete UI.live[k];
+  });
+  L.hist.push(out); L.round = rd; L.wres = {};
+  if (L.fmt === 'ko' && rd % 2 === 0) {
+    for (let i = 0; i < out.length; i++) { const g = out[i], a = L.ps[g.w], b = L.ps[g.b];
+      const sa = a.res.slice(-2).reduce((t, v) => t + v, 0), sb = b.res.slice(-2).reduce((t, v) => t + v, 0);
+      let aWin = sa > sb ? true : sa < sb ? false : null;
+      if (aWin === null) { const e = EXP(liveStr(L, a), liveStr(L, b)); aWin = Math.random() < 0.5 + (e - 0.5) * 0.6; a.tb = b.tb = true; }
+      const lo = aWin ? b : a; lo.alive = false; lo.out = rd / 2; }
+    if (L.ps.filter(x => x.alive).length <= 1) L.round = L.rounds;
+  }
+  if (L.round >= L.rounds) return liveFinish(L);
+  livePair(L);
+}
+function liveStandings(L) {
+  const ps = L.ps, rows = ps.map(x => { const os = x.opp.map(id => ps[id].sc), bh1 = os.length ? os.reduce((a, b) => a + b, 0) - Math.min(...os) : 0; let sb = 0; x.opp.forEach((id, i) => { const r = x.res.filter(v => v !== 'bye')[i]; sb += (r ?? 0) * ps[id].sc; }); return { ...x, bh1, sb }; });
+  if (L.fmt === 'ko') return rows.sort((a, b) => (b.alive ? 99 : b.out) - (a.alive ? 99 : a.out) || b.sc - a.sc || b.r - a.r);
+  return rows.sort((a, b) => b.sc - a.sc || b.bh1 - a.bh1 || b.sb - a.sb || b.r - a.r);
+}
+function liveFinish(L) {
+  L.done = true; L.end = absWeek(); L.pair = [];
+  const st = liveStandings(L); let win = st[0];
+  // 공동 1위면 플레이오프(래피드)로 가린다
+  const co = st.filter(x => x.sc === win.sc);
+  if (L.fmt !== 'ko' && co.length > 1) { const ws = co.map(x => Math.exp(liveStr(L, x) / 120)), t = ws.reduce((a, b) => a + b, 0); let r = Math.random() * t; win = co.find((x, i) => (r -= ws[i]) <= 0) || co[0]; L.playoff = co.map(x => x.name); }
+  L.winner = win.name;
+  const ev = REAL_EVENTS.find(e => e.id === L.ev); if (ev) realFinish(ev, win);
+}
+// 매주: 지난주까지 끝났어야 할 라운드를 치르고, 끝난 지 한 주 지난 대회는 정리한다
+function liveTick() {
+  if (!W.live) return;
+  const prev = absWeek() - 1;
+  for (const L of W.live) { let g = 0; while (!L.done && L.round < liveDue(L, prev) && g++ < 40) liveAdvance(L); }
+  W.live = W.live.filter(L => !L.done || absWeek() - L.end <= 1);
 }
 function canEnter(t) {
   const rb = realBlock(t); if (rb) return rb;
@@ -5739,7 +5838,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.32</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.33</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -5935,9 +6034,37 @@ function tourCard(t, now) {
     <div class="grid g2" style="gap:6px;margin-top:6px"><div class="p2 row sp xs" style="padding:5px 10px"><span class="mute">평균</span><b>${t.avg}</b></div><div class="p2 row sp xs" style="padding:5px 10px"><span class="mute">최고</span><b>${t.top}</b></div></div>
     ${why ? `<div class="xs badc" style="margin-top:4px">${why}</div>` : ''}</button>`;
 }
+// 진행 중인 다른 선수들의 대회
+function liveHTML() {
+  const ls = (W.live || []).slice().sort((a, b) => a.done - b.done || b.star - a.star); if (!ls.length) return '';
+  return `<div class="panel"><div class="row sp"><b class="gold sm">진행 중인 대회</b><span class="xs mute">순위·대진·관람</span></div>${ls.map(L => { const st = liveStandings(L), ld = st[0];
+    return `<button class="p2 row nw tap" style="width:100%;margin-top:8px;gap:8px;text-align:left" data-a="lv" data-v="${L.uid}"><div style="flex:1;min-width:0"><div class="xs mute">${'★'.repeat(Math.min(3, Math.max(1, L.star - 4)))} ${esc(L.name)}</div><div class="sm ell">${L.done ? `<b class="gold">🏆 ${esc(L.winner)}</b> 우승` : L.round === 0 ? `개막 · 1라운드 대진 발표 (${L.ps.length}명)` : `${L.round}/${L.rounds}라운드 · ${L.fmt === 'ko' ? `${L.ps.filter(x => x.alive).length}명 생존` : `선두 <b>${esc(ld.name)}</b> ${ld.sc}점`}`}</div></div><span class="chip ${L.done ? '' : 'g'}">${L.done ? '최종' : '보기'}</span></button>`; }).join('')}</div>`;
+}
+const LIVE_FMT = { rr: '라운드 로빈', rr2: '더블 라운드 로빈', swiss: '스위스', ko: '녹아웃(2게임 미니매치)' };
+V.live = () => {
+  const L = (W.live || []).find(x => x.uid === UI.tmp.lv); if (!L) { UI.tmp = {}; return V.plan ? V.plan() : V.home(); }
+  const tab = UI.tmp.lvt || 'pair', cur = L.round + 1, rv = Math.min(UI.tmp.lvr || (L.done ? L.round : cur), L.done ? L.round : cur), due = liveDue(L);
+  const nm = id => id === null ? '바이' : esc(L.ps[id].name), rt = id => id === null ? '' : `<span class="gold num xs">${(liveFind(L.ps[id].name) || L.ps[id]).r}</span>`;
+  const resTxt = s => s === 1 ? '1-0' : s === 0 ? '0-1' : '½-½';
+  let body;
+  if (tab === 'st') {
+    const st = liveStandings(L);
+    body = `<div class="scroll" style="max-height:520px"><table><tr><th>#</th><th>선수</th><th>레이팅</th><th>${L.fmt === 'ko' ? '상태' : '점수'}</th></tr>${st.map((x, i) => `<tr class="tap" data-a="pcard" data-v="${esc(x.name)}"><td class="mute">${i + 1}</td><td>${x.name === L.winner ? '🏆 ' : ''}${esc(x.name)}</td><td class="num">${(liveFind(x.name) || x).r}</td><td class="num">${L.fmt === 'ko' ? (x.alive ? (L.done ? '우승' : '생존') : `${x.out}R 탈락`) : x.sc}</td></tr>`).join('')}</table></div>${L.playoff ? `<div class="xs mute" style="margin-top:6px">공동 1위 ${L.playoff.map(esc).join(', ')} — 플레이오프에서 ${esc(L.winner)} 우승</div>` : ''}`;
+  } else {
+    const past = rv <= L.round, prs = past ? L.hist[rv - 1] : L.pair;
+    body = `<div class="row sp" style="margin-bottom:6px"><button class="fbtn" data-a="lvr" data-v="${Math.max(1, rv - 1)}" ${rv <= 1 ? 'disabled' : ''}>◀</button><b class="sm">${rv}라운드${past ? '' : ' · 진행 중'}</b><button class="fbtn" data-a="lvr" data-v="${rv + 1}" ${rv >= (L.done ? L.round : cur) ? 'disabled' : ''}>▶</button></div>
+    ${prs.map((pr, i) => { const k = liveKey(L, rv, i), lg = (W.wlog || {})[k], wr = L.wres[i];
+      const right = pr.b === null ? '<span class="xs mute">바이</span>' : past ? (lg && lg.done ? `<button class="chip" data-a="lwatch" data-v="${L.uid}:${i}:${rv}">${resTxt(pr.s)} 다시보기</button>` : `<b class="num">${resTxt(pr.s)}</b>`) : wr !== undefined ? `<button class="chip" data-a="lwatch" data-v="${L.uid}:${i}:${rv}">${resTxt(wr)} 다시보기</button>` : `<button class="chip g" data-a="lwatch" data-v="${L.uid}:${i}:${rv}">${lg || UI.live[k] ? '이어 보기' : '관람'}</button>`;
+      return `<div class="row nw p2" style="gap:6px;margin-top:6px"><span class="xs mute" style="width:18px">${i + 1}</span><div style="flex:1;min-width:0" class="sm"><div class="ell">⬜ ${nm(pr.w)} ${rt(pr.w)}</div><div class="ell">⬛ ${nm(pr.b)} ${rt(pr.b)}</div></div>${right}</div>`; }).join('')}
+    ${!L.done && !past ? `<button class="btn w" style="margin-top:10px" data-a="lvnext" ${L.round < due ? '' : 'disabled'}>${L.round < due ? '이 라운드 끝까지 진행' : '다음 라운드는 다음 주에'}</button><div class="xs mute" style="margin-top:4px">관람하지 않은 판은 기량대로 치러져요. 관람해서 끝까지 본 판은 그 결과가 기록돼요.</div>` : ''}`;
+  }
+  return `${hud()}<div class="pad grid"><div><div class="xs mute">${LIVE_FMT[L.fmt] || ''} · ${L.ps.length}명 · ${L.rounds}라운드 · ${L.weeks}주</div><h2 class="t" style="margin:2px 0">${esc(L.name)}</h2><div class="sm">${L.done ? `🏆 <b class="gold">${esc(L.winner)}</b> 우승` : `${L.round}/${L.rounds}라운드 끝남`}</div></div>
+  <div class="spd">${[['pair', '대진·관람'], ['st', '순위']].map(([v, n]) => `<button class="${tab === v ? 'on' : ''}" data-a="lvt" data-v="${v}">${n}</button>`).join('')}</div>
+  <div class="panel">${body}</div><button class="btn w" data-a="lvback">돌아가기</button></div>`;
+};
 function featHTML() {
   const fs = featuredGames(); if (!fs.length) return '';
-  return `<div class="panel"><div class="row sp"><b class="gold sm">이번 주 주요 경기</b><span class="xs mute">관람은 한 주를 쓰지 않아요</span></div>${fs.map((g, i) => `<button class="p2 row nw tap" style="width:100%;margin-top:8px;gap:8px;text-align:left" data-a="watch" data-v="${i}"><div style="flex:1;min-width:0"><div class="xs mute">${esc(g.title)} · ${esc(g.sub)}</div><div class="sm b ell">${esc(g.w.name)} <span class="gold num">${g.w.r}</span> <span class="mute">vs</span> ${esc(g.b.name)} <span class="gold num">${g.b.r}</span></div></div>${(() => { const lg = (W.wlog || {})[`f${absWeek()}-${g.key}`]; return lg && lg.done ? `<span class="chip">${lg.res} 다시보기</span>` : lg || UI.live[`f${absWeek()}-${g.key}`] ? '<span class="chip g">이어 보기</span>' : '<span class="chip g">관람</span>'; })()}</button>`).join('')}</div>`;
+  return `<div class="panel"><div class="row sp"><b class="gold sm">이번 주 주요 경기</b><span class="xs mute">관람은 한 주를 쓰지 않아요</span></div>${fs.map((g, i) => `<button class="p2 row nw tap" style="width:100%;margin-top:8px;gap:8px;text-align:left" data-a="watch" data-v="${i}"><div style="flex:1;min-width:0"><div class="xs mute">${esc(g.title)} · ${esc(g.sub)}</div><div class="sm b ell">${esc(g.w.name)} <span class="gold num">${g.w.r}</span> <span class="mute">vs</span> ${esc(g.b.name)} <span class="gold num">${g.b.r}</span></div></div>${(() => { const wk = g.wkey || `f${absWeek()}-${g.key}`, lg = (W.wlog || {})[wk]; return lg && lg.done ? `<span class="chip">${lg.res} 다시보기</span>` : lg || UI.live[wk] ? '<span class="chip g">이어 보기</span>' : '<span class="chip g">관람</span>'; })()}</button>`).join('')}</div>`;
 }
 V.plan = () => {
   const now = absWeek(), F = UI.filt;
@@ -5953,6 +6080,7 @@ V.plan = () => {
   ${act('rest', ICON.moon, '휴식 주', '체력·멘탈 회복 5회 · 훈련·경기 없음', 'var(--me)')}
   <button class="btn" style="justify-self:center;border-color:var(--gold)" data-a="go" data-v="misc">기타 행동</button>
   ${featHTML()}
+  ${liveHTML()}
   <div class="panel"><b class="gold sm">대회 일정</b>${up.map(([w, list]) => `<div class="row nw" style="align-items:flex-start;border-top:1px solid #ffffff0d;padding:8px 0;margin-top:4px"><b class="xs" style="width:3em">${w - (W.year - 1) * 52 > 52 ? w - W.year * 52 + '주*' : w - (W.year - 1) * 52 + '주'}</b><div class="grid" style="gap:4px;flex:1">${list.length ? list.map(t => `<div class="upt" style="--c:${STARS[t.star].c}"><span class="row nw xs" style="gap:4px">${tcIcon(t.tc)} ${tcName(t.tc)} <b class="ell">${esc(t.name)}</b></span><span class="xs"><b style="color:${STARS[t.star].c}">${t.sp ? '초청' : '★' + t.star}</b> · ${t.rounds}R · 평균 ${t.avg}</span><span class="xs gold">참가비 ${money(t.fee)} · ${t.prize ? '총상금 ' + money(t.prize) : '상금 없음'}</span></div>`).join('') : '<span class="xs mute">대회 없음</span>'}</div></div>`).join('')}</div></div>`;
 };
 V.misc = () => {
@@ -6181,12 +6309,14 @@ function unpackRecs(a) {
 }
 function wlogPrune() {
   const L = W.wlog || (W.wlog = {}), wk = absWeek(), tk = W.T ? `b${W.year}-${W.T.t.name}-${W.T.round}-` : null;
-  for (const k of Object.keys(L)) if (!(k.startsWith(`f${wk}-`) || (tk && k.startsWith(tk)))) delete L[k];
+  const lv = (W.live || []).map(x => `e${x.uid}-`);
+  for (const k of Object.keys(L)) if (!(k.startsWith(`f${wk}-`) || (tk && k.startsWith(tk)) || lv.some(p => k.startsWith(p)))) delete L[k];
 }
 function specSnap(M, persist) {
   const SP = M.spec, m = M.match; if (!SP || !SP.key) return;
   wlogPrune();
   W.wlog[SP.key] = { w: m.p[0].name, b: m.p[1].name, recs: packRecs(m.recs), done: !!m.over, res: m.result, reason: m.reason, clock: m.clock.slice(), opening: m.opening, inBook: m.inBook.slice(), bookLeft: (m.bookLeft || []).slice() };
+  if (SP.live && m.over) { const Lv = (W.live || []).find(x => x.uid === SP.live.uid); if (Lv && !Lv.done && Lv.round + 1 === SP.live.rd) Lv.wres[SP.live.bd] = m.result === '1-0' ? 1 : m.result === '0-1' ? 0 : 0.5; }
   if (SP.board !== undefined && W.T && m.over) { const T = W.T; if (!T.watch || T.watch.r !== T.round) T.watch = { r: T.round, res: {} }; T.watch.res[SP.board] = m.result === '1-0' ? 1 : m.result === '0-1' ? 0 : 0.5; }
   if (persist) save();
 }
@@ -6194,11 +6324,11 @@ function startWatch(spec) {
   const k = spec.key, lg = k && W.wlog && W.wlog[k];
   if (lg && lg.done) {   // 이미 끝까지 본 경기: 같은 기보를 다시 본다
     UI.last = { recs: unpackRecs(lg.recs), result: lg.res, reason: lg.reason, p: [{ name: lg.w }, { name: lg.b }] };
-    UI.tmp = { ri: -1, rev: { white: true, friendly: false, spec: spec.back, title: `${spec.title} · ${lg.w} vs ${lg.b} · ${lg.res} ${lg.reason || ''}` } }; go('replay'); return;
+    UI.tmp = { ri: -1, rev: { white: true, friendly: false, spec: spec.back, backTmp: spec.backTmp, title: `${spec.title} · ${lg.w} vs ${lg.b} · ${lg.res} ${lg.reason || ''}` } }; go('replay'); return;
   }
   const live = k && UI.live[k];
   if (live && !live.match.over) {   // 같은 세션에서 보던 경기: 그 자리에서 이어 본다
-    UI.m = live; live.spec.back = spec.back; live.paused = false; UI.view = 'match'; render(); updateMatch(); live.timer = setTimeout(tick, 400); return;
+    UI.m = live; live.spec.back = spec.back; live.spec.backTmp = spec.backTmp; live.paused = false; UI.view = 'match'; render(); updateMatch(); live.timer = setTimeout(tick, 400); return;
   }
   UI.watchSpec = spec; if (lg) spec.resume = lg; startMatch();
 }
@@ -6366,6 +6496,7 @@ function route(v) {
   if (!W) return ['title', 'traits', 'register', 'traitList', 'license'].includes(v) ? v : 'title';
   if (W.ended) return 'end';
   if (v === 'tend' && UI.tmp.tres) return v;
+  if (v === 'live' && UI.tmp.lv) return v;
   if ((v === 'match' && UI.m?.spec) || (v === 'engload' && UI.watchSpec) || (v === 'replay' && UI.tmp.rev?.spec)) return v; // 관람
   if (W.T) return T_VIEWS.includes(v) ? v : W.T.learn ? 'learn' : 'round';
   if (W.F) return F_VIEWS.includes(v) ? v : W.tr ? 'train' : W.F.learn ? 'learn' : 'fstrat';
@@ -6466,11 +6597,22 @@ const A = {
   pread(id) { const x = (W.press?.items || []).find(y => y.id === +id); if (x) showSheet(pressDetail(x)); },
   closeSheet() { document.getElementById('sheet')?.remove(); },
   license() { go('license'); },
-  watch(i) { const g = featuredGames()[+i]; if (!g) return; const ew = worldEntry(g.w), eb = worldEntry(g.b); startWatch({ key: `f${absWeek()}-${g.key}`, title: g.title, sub: g.sub, tc: g.tc, ents: [ew, eb], region: g.region, back: UI.view, stakes: g.key === 'dream' ? '순위와 상관없이 실력만 겨루는 특별 대국입니다.' : '' }); },
+  watch(i) { const g = featuredGames()[+i]; if (!g) return; const ew = worldEntry(g.w), eb = worldEntry(g.b); startWatch({ key: g.wkey || `f${absWeek()}-${g.key}`, live: g.live, round: g.live ? g.live.rd : undefined, title: g.title, sub: g.sub, tc: g.tc, ents: [ew, eb], region: g.region, back: UI.view, stakes: g.key === 'dream' ? '순위와 상관없이 실력만 겨루는 특별 대국입니다.' : '' }); },
   watchB(i) { const T = W.T, pr = T.pair[+i]; if (!pr || pr.b === null) return; const a = T.ps[pr.w], b = T.ps[pr.b]; startWatch({ key: `b${W.year}-${T.t.name}-${T.round}-${+i}`, title: T.t.name, sub: `${T.round}라운드 ${+i + 1}번 보드`, round: T.round, tc: T.t.tc, ents: [a, b], board: +i, back: 'round', region: T.t.abroad }); },
-  watchQuit() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); M.paused = true; specSnap(M, true); const back = M.spec.back; UI.m = null; UI.tmp = {}; go(back); },
-  watchEnd() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const SP = M.spec, m = M.match; specSnap(M, true); UI.m = null; UI.tmp = {}; go(SP.back); },
-  watchReplay() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const SP = M.spec, m = M.match; specSnap(M, true); UI.last = m; UI.m = null; UI.tmp = { ri: -1, rev: { white: true, friendly: false, spec: SP.back } }; go('replay'); },
+  lv(v) { UI.tmp = { lv: +v, lvBack: UI.view }; go('live'); },
+  lvt(v) { UI.tmp.lvt = v; render(); }, lvr(v) { UI.tmp.lvr = +v; render(); },
+  lvback() { const b = UI.tmp.lvBack || 'plan'; UI.tmp = {}; go(b); },
+  lvnext() { const L = (W.live || []).find(x => x.uid === UI.tmp.lv); if (!L || L.done || L.round >= liveDue(L)) return; liveAdvance(L); UI.tmp.lvr = 0; save(); render(); },
+  lwatch(v) {
+    const [uid, bd, rd] = v.split(':').map(Number), L = (W.live || []).find(x => x.uid === uid); if (!L) return;
+    const pr = rd <= L.round ? L.hist[rd - 1][bd] : L.pair[bd]; if (!pr || pr.b === null) return;
+    const a = liveFind(L.ps[pr.w].name), b = liveFind(L.ps[pr.b].name); if (!a || !b) return;
+    const back = { lv: uid, lvt: 'pair', lvr: rd, lvBack: UI.tmp.lvBack };
+    startWatch({ key: liveKey(L, rd, bd), live: { uid, rd, bd }, title: L.name, sub: `${rd}라운드 ${bd + 1}번 보드`, round: rd, tc: L.tc, ents: [worldEntry(a), worldEntry(b)], region: L.region, back: 'live', backTmp: back });
+  },
+  watchQuit() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); M.paused = true; specSnap(M, true); const back = M.spec.back; UI.tmp = M.spec.backTmp ? { ...M.spec.backTmp } : {}; UI.m = null; go(back); },
+  watchEnd() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const SP = M.spec, m = M.match; specSnap(M, true); UI.m = null; UI.tmp = SP.backTmp ? { ...SP.backTmp } : {}; go(SP.back); },
+  watchReplay() { const M = UI.m; if (!M?.spec) return; clearTimeout(M.timer); const SP = M.spec, m = M.match; specSnap(M, true); UI.last = m; UI.m = null; UI.tmp = { ri: -1, rev: { white: true, friendly: false, spec: SP.back, backTmp: SP.backTmp } }; go('replay'); },
   speed(k) { UI.m.speed = k === 'max' ? 'max' : +k; document.querySelectorAll('.spd button[data-a=speed]').forEach(b => b.classList.toggle('on', b.dataset.v == k)); if (!UI.m.paused && !UI.m.match.over) { clearTimeout(UI.m.timer); if (!UI.m.busy) tick(); } },
   pause() { const M = UI.m; M.paused = !M.paused; document.getElementById('pz').textContent = M.paused ? '재생' : '멈춤'; if (!M.paused) tick(); },
   toReview() {
@@ -6487,7 +6629,7 @@ const A = {
   toLearn() { go('learn'); },
   learn(i) { const H = W.T || W.F; const fx = applyLearn(+i, H); UI.last = null; UI.tmp = {}; if (W.F) { const out = finishFriendly(); pop(fx); return toHome(out); } save(); go('round'); pop(fx); },
   tendOk() { UI.tmp = {}; W.phase = 'dash'; save(); go('home'); },
-  replay() { UI.tmp.ri = -1; go('replay'); }, ri(v) { UI.tmp.ri = +v; render(); }, back() { if (UI.tmp.rev?.spec) { const b = UI.tmp.rev.spec; UI.tmp = {}; return go(b); } go('review'); }
+  replay() { UI.tmp.ri = -1; go('replay'); }, ri(v) { UI.tmp.ri = +v; render(); }, back() { if (UI.tmp.rev?.spec) { const b = UI.tmp.rev.spec, bt = UI.tmp.rev.backTmp; UI.tmp = bt ? { ...bt } : {}; return go(b); } go('review'); }
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
