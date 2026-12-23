@@ -3024,10 +3024,11 @@ class Match {
     // 피로: 긴 대국에서 끈기·집중력이 낮으면 떨어짐
     const long = Math.max(0, this.ply - 70) / 100;
     k -= long * (50 - (S['끈기'] + S['집중력']) / 2) * 0.12;
-    const c = pl.cond || { st: 80, mt: 80, sense: 50 };
+    const c = pl.cond || { st: 80, mt: 80, sense: 75 };
     if (c.st < 30) k -= (30 - c.st) * 0.12;
     if (c.mt < 30) k -= (30 - c.mt) * 0.1;
-    k += (c.sense - 50) * 0.03 + (c.form || 0) * 0.8;
+    // 실전 감각·컨디션: 대회를 꾸준히 뛰는 선수의 보통 상태(감각 75, 컨디션 0) 기준으로 오르내린다. 상대도 그날 컨디션이 있다
+    k += (c.sense - 75) * 0.015 + (c.form || 0) * 0.4;
     k -= this.mind[side] * 1.3;
     const p = this.pct(side, phase, evalMe); this.pctLast[side] = p;
     k *= 1 + clamp(p, -60, 150) / 100 * 0.35;
@@ -3500,7 +3501,22 @@ const ratingPot = r => Math.round(levelOf(r) * 10) / 10;
 const r1 = v => Math.round(v * 10) / 10;
 // 능력치 평균이 상한에 가까울수록 오르는 양이 줄고, 닿으면 더 오르지 않는다
 // 상한 근처 둔화는 선수마다 다르다: capW(상한 몇 점 전부터 느려지나) · capK(얼마나 세게 느려지나)
-function potRoom(s) { const p = W.p; if (p.pot == null) return 1; const gap = p.pot - overall(p.stats); if (gap <= 0) return 0; return clamp(Math.pow(gap / (p.capW || 3), p.capK || 1), 0, 1); }
+// 잠재력은 능력치 평균의 상한이다. 체스 능력치는 기량(대국에 쓰이는 비중대로 낸 평균)으로, 나머지는 전체 평균으로 잰다.
+// 그래서 체스 능력치만 몰아 올려도 기량이 잠재력을 넘지 못한다(세계의 다른 선수들과 같은 기준: 잠재력 L ≈ 최대 레이팅 1000+(L-20)×27)
+// 훈련 한 장의 기본 효과. 16살에 시작해 보통 재능(잠재력 78)이 27살 무렵 상한(약 2560)에 닿는 속도
+const TRAIN_K = 2.6;
+// 실전 부족: 공부만 하고 대국을 안 두면 실력이 레이팅보다 한참 앞서게 되는데, 실전에서 다져지지 않은 지식은 덜 쌓인다.
+// 대국 실력(능력치로 본 레이팅)이 지금 레이팅(클래식·래피드 평균)보다 앞설수록 체스·멘탈 훈련 효과가 줄어든다(110 앞서면 절반, 190 넘게 앞서면 15%)
+// 대국 실력 수준: 체스 능력치 기량 + 멘탈(집중력·정신력·시간 관리·자신감·투지·끈기도 대국 중에 작동한다)
+function playLv(S) { return 0.8 * skillLv(S) + 0.2 * areaAvg(S, 'me'); }
+function practiceGap() { const p = W.p; return Math.round(ratingOfLevel(playLv(p.stats)) - (p.ratings.c + p.ratings.r) / 2); }
+function practiceF() { return clamp(1 - Math.max(0, practiceGap()) / 220, 0.15, 1); }
+function skillLv(S) { let t = 0, w = 0; for (const k in SKILL_W) { t += SKILL_W[k] * (S[k] ?? 0); w += SKILL_W[k]; } return t / w; }
+function potRoom(s) {
+  const p = W.p; if (p.pot == null) return 1;
+  const lv = s && SKILL_W[s] ? Math.max(skillLv(p.stats), overall(p.stats)) : overall(p.stats);
+  const gap = p.pot - lv; if (gap <= 0) return 0; return clamp(Math.pow(gap / (p.capW || 3), p.capK || 1), 0, 1);
+}
 // ----- 성장형: 같은 잠재력이라도 언제 크는지가 다르다(무작위, 25세에 공개) -----
 const GTYPE = { early: '초반형', steady: '꾸준형', late: '대기만성형' };
 const GTYPE_D = { early: '10대에 빨리 크고 20대 중반부터 둔해진다', steady: '30살 무렵까지 고르게 큰다', late: '처음엔 느리지만 20대 중후반에 치고 올라간다' };
@@ -4156,7 +4172,7 @@ function draftDue() {
   if (p.age < 21 || absWeek() < (p.deferred || 0)) return false;
   return p.age >= 27 || Math.random() < 0.05;
 }
-function condTarget(p) { const x = (p.st / p.stMax) * 0.6 + (p.mt / p.mtMax) * 0.4; return x < 0.35 ? -2 : x < 0.5 ? -1 : x < 0.72 ? 0 : x < 0.88 ? 1 : 2; }
+function condTarget(p) { const x = (p.st / p.stMax) * 0.6 + (p.mt / p.mtMax) * 0.4; return x < 0.35 ? -2 : x < 0.5 ? -1 : x < 0.8 ? 0 : x < 0.96 ? 1 : 2; }
 function endWeek(code) {
   W.p.peakOv = r1(Math.max(W.p.peakOv || 0, overall(W.p.stats)));
   if (typeof pressWeekly === 'function') try { pressWeekly(); } catch (e) {}   // 커리어 최고 능력치 평균(은퇴 후 다른 게임에 나올 때 잠재력이 된다)
@@ -4359,7 +4375,7 @@ function cardPreview(c, rf) {
   const gains = Object.entries(c.g).map(([s, b]) => {
     // 배우는 힘(성장 분야)은 천천히 오른다. 다른 능력보다 한참 앞서 나가면 더 둔해진다
     const grM = STAT_AREA[s] === 'gr' ? 0.45 * (S[s] > overall(S) + 20 ? 0.4 : 1) : 1;
-    const g = 3.4 * b * eff / 100 * areaM * qG * Math.max(0.12, 1 - S[s] / 124) * bm * growF(s) * grM;
+    const g = TRAIN_K * b * eff / 100 * areaM * qG * Math.max(0.12, 1 - S[s] / 124) * bm * growF(s) * grM * (SKILL_W[s] || STAT_AREA[s] === 'me' ? practiceF() : 1);
     return { s, from: S[s], to: Math.min(SMAX, S[s] + g) };
   });
   const why = [];
@@ -4536,7 +4552,7 @@ function finishFriendly() { W.F = null; return endWeek('C'); }
 function fighterMe(tc) {
   const p = W.p, f = flags(), k = tcKind(tc);
   let boost = 0;
-  if (p.streak >= 2) boost += Math.min(30, 5 * p.streak);
+  if (p.streak >= 2) boost += Math.min(8, 2 * p.streak);   // 연승의 기세는 작게
   if (fxHas('slump')) boost -= 8;
   const st = JSON.parse(JSON.stringify(p.strat));
   const me0 = W.T?.ps?.[0];
@@ -4545,7 +4561,10 @@ function fighterMe(tc) {
 function fighterNpc(x) {
   if (!x.stats) x.stats = npcStats(x.r);
   if (!x.strat) x.strat = npcStrat(x.r, { style: STYLE_MAP[x.style] });
-  return { name: x.name, rating: x.r, stats: x.stats, pers: x.pers, flags: (x.tr || []).map(id => traitOf(id)?.flag).filter(Boolean), strat: x.strat, om: x.strat.om || {}, rival: !!x.rival, titled: !!x.title, real: !!x.real, tw: (x.res || []).filter(v => v === 1).length, tl: (x.res || []).filter(v => v === 0).length, defending: !!x.defending, cond: { st: 80, mt: 80, sense: 55, form: 0 } };
+  // 같은 레이팅의 상대도 그만큼 대회 경험이 있다(내 경험 보너스는 상대보다 많이 둔 만큼만 이득)
+  const xe = clamp(40 + (x.r - 1200) / 25, 30, 85);
+  const cond = { st: 85, mt: 85, sense: 65 + Math.round(Math.random() * 25), form: pick([-1, 0, 0, 0, 1]) };
+  return { xpB: { real: xe, op: xe, mid: xe, end: xe }, cond, name: x.name, rating: x.r, stats: x.stats, pers: x.pers, flags: (x.tr || []).map(id => traitOf(id)?.flag).filter(Boolean), strat: x.strat, om: x.strat.om || {}, rival: !!x.rival, titled: !!x.title, real: !!x.real, tw: (x.res || []).filter(v => v === 1).length, tl: (x.res || []).filter(v => v === 0).length, defending: !!x.defending };
 }
 // 세계·국내 선수 능력치: 레이팅이 평균을, 기풍·선수별 성향·나이가 모양을 정한다
 function hashN(str, i) { let h = 2166136261 ^ (i * 374761393); for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h >>> 0) % 10000) / 10000; }
@@ -5869,7 +5888,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.36</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.37</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -6187,6 +6206,7 @@ V.train = () => {
     <button class="btn w" data-a="train">뒤로</button></div>`;
   }
   if (!tr) return `${hud()}<div class="pad grid"><h2 class="t">이번 주에는 뭘 집중적으로 할까요?</h2><p class="sm mute" style="text-align:center;margin:0">분야를 고르면 그 주 훈련은 알아서 진행돼요. 같은 분야를 이어 가면 효과가 커진다(최대 x1.75). 너무 오래 하면 다시 떨어진다. 집중 분야 밖은 절반.<br>학습력이 오를수록 더 세분화해서 공부할 수 있다.</p>
+    ${practiceF() < 0.97 ? `<div class="panel sm" style="border-color:var(--red,#c55)"><b class="badc">실전 부족</b> 기량이 레이팅보다 ${practiceGap()} 앞서 있어요. 실전에서 다져지지 않은 공부는 덜 쌓여서 체스 훈련 효과가 ${Math.round(practiceF() * 100)}%예요. 대회에 나가 레이팅을 따라잡으면 다시 정상으로 돌아와요.</div>` : ''}
     <div class="grid">${FOCUS.map(f => { const lock = f.lock && p.stats['학습력'] < f.lock, fm = focusMult(f.k), c = f.a[0] ? AC(f.a[0]) : 'var(--gold)'; return `<button class="panel pick cardx ${lock ? 'lock' : ''}" style="--c:${c}" ${lock ? 'disabled' : `data-a="focus" data-v="${f.k}"`}><div class="row sp"><b style="font-size:19px;color:${c}">${f.n}</b>${f.k === 'bal' ? '' : `<span class="chip ${fm.m > 1 ? 'g' : ''}">${fm.n > 1 ? `이어 가면 x${fm.m.toFixed(2)}` : 'x1.00'}</span>`}</div><div class="xs mute">${lock ? `학습력 ${f.lock} 필요` : f.d}</div></button>`; }).join('')}</div>
     <button class="btn w" data-a="plan">돌아가기</button></div>`;
   if (tr.expand) {
