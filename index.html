@@ -3196,26 +3196,29 @@ const Eng = (() => {
 
   // 흰색 기준 점수
   function evaluate() {
+    // 한 번만 훑는다: 킹 점수는 엔딩 여부가 정해진 뒤에 더한다
     let s = 0, n = 0;
-    for (let sq = 0; sq < 128; sq++) {
+    for (let sq = 0; sq < 120; sq++) {
       if (sq & 0x88) { sq += 7; continue; }
       const p = b[sq]; if (!p) continue;
-      const t = p & 7; if (t > 1 && t < 6) n += VAL[t];
-    }
-    const endg = n <= 2600;
-    for (let sq = 0; sq < 128; sq++) {
-      if (sq & 0x88) { sq += 7; continue; }
-      const p = b[sq]; if (!p) continue;
-      const t = p & 7, c = p >> 3, r = sq >> 4, f = sq & 7;
-      const idx = c === 0 ? (7 - r) * 8 + f : r * 8 + f;
-      const v = VAL[t] + (t === K && endg ? T[7][idx] : T[t][idx]);
+      const t = p & 7; if (t === K) continue;
+      if (t > 1) n += VAL[t];
+      const c = p >> 3, v = VAL[t] + T[t][c === 0 ? ((7 - (sq >> 4)) << 3) + (sq & 7) : ((sq >> 4) << 3) + (sq & 7)];
       s += c === 0 ? v : -v;
     }
-    return s;
+    const kt = T[n <= 2600 ? 7 : K], w = ksq[0], k = ksq[1];
+    return s + kt[((7 - (w >> 4)) << 3) + (w & 7)] - kt[((k >> 4) << 3) + (k & 7)];
   }
 
   const score = m => { const to = (m >> 7) & 127; const c = b[to]; return (c ? VAL[c & 7] * 10 - VAL[b[m & 127] & 7] : 0) + (((m >> 14) & 7) ? 800 : 0) + ((m >> 17) & 2 ? 900 : 0); };
-  const order = ms => ms.sort((x, y) => score(y) - score(x));
+// 수 순서: 점수를 한 번만 계산해 정렬한다. 킬러 수와 히스토리(가지를 자주 친 조용한 수)를 앞에 둔다
+  const killer = new Int32Array(64), hist = new Int32Array(128 * 128);
+  function order(ms, ply) {
+    const n = ms.length, kl = ply === undefined ? 0 : killer[ply], ks = new Array(n);
+    for (let i = 0; i < n; i++) { const m = ms[i]; let v = score(m); if (ply !== undefined && !b[(m >> 7) & 127]) v += m === kl ? 700 : Math.min(600, hist[m & 16383]); ks[i] = v; }
+    for (let i = 1; i < n; i++) { const m = ms[i], v = ks[i]; let q = i - 1; while (q >= 0 && ks[q] < v) { ks[q + 1] = ks[q]; ms[q + 1] = ms[q]; q--; } ks[q + 1] = v; ms[q + 1] = m; }
+    return ms;
+  }
 
   let nodes = 0;
   function quiesce(alpha, beta, qd) {
@@ -3237,12 +3240,12 @@ const Eng = (() => {
     if (depth <= 0) return quiesce(alpha, beta, 4);
     nodes++;
     let legal = 0;
-    for (const m of order(gen(false))) {
+    for (const m of order(gen(false), ply)) {
       if (!make(m)) { unmake(); continue; }
       legal++;
       const sc = -searchN(depth - 1, -beta, -alpha, ply + 1);
       unmake();
-      if (sc >= beta) return beta;
+      if (sc >= beta) { if (!b[(m >> 7) & 127]) { killer[ply] = m; hist[m & 16383] += depth * depth; } return beta; }
       if (sc > alpha) alpha = sc;
     }
     if (!legal) return attacked(ksq[side], side ^ 1) ? -MATE + ply : 0;
@@ -3256,13 +3259,18 @@ const Eng = (() => {
     nodes = 0;
     const out = [];
     const me = side;
-    for (const m of order(gen(false))) {
+    killer.fill(0); hist.fill(0);
+    // 얕게 먼저 보고 순서를 정한 뒤, 지금까지 최선보다 WIN 이상 나쁜 수는 정확한 값을 구하지 않고 잘라낸다(어차피 큰 실수로 분류된다)
+    let root = order(gen(false));
+    if (depth > 2) { const pre = []; for (const m of root) { if (!make(m)) { unmake(); continue; } const v = -searchN(1, -MATE - 1, MATE + 1, 1); unmake(); pre.push([m, v]); } root = pre.sort((x, y) => y[1] - x[1]).map(x => x[0]); }
+    let top = -MATE - 1; const WIN = 450;
+    for (const m of root) {
       const isCap = !!b[(m >> 7) & 127] || ((m >> 17) & 2);
       const piece = 'xpnbrqk'[b[m & 127] & 7], capT = 'xpnbrqk'[b[(m >> 7) & 127] & 7];
       if (!make(m)) { unmake(); continue; }
       const check = attacked(ksq[side], side ^ 1);
-      const sc = -searchN(depth - 1, -MATE - 1, MATE + 1, 1);
-      unmake();
+      const sc = -searchN(depth - 1, -MATE - 1, Math.min(MATE + 1, WIN - top), 1);
+      unmake(); if (sc > top) top = sc;
       const pr = (m >> 14) & 7;
       out.push({ from: SQ(m & 127), to: SQ((m >> 7) & 127), promotion: pr ? 'xpnbrqk'[pr] : undefined, sc, check, cap: isCap, capT: isCap ? (capT === 'x' ? 'p' : capT) : null, piece, castle: piece === 'k' && Math.abs((m & 7) - ((m >> 7) & 7)) === 2 });
     }
@@ -3270,7 +3278,15 @@ const Eng = (() => {
     return { moves: out, npm: npm(), evalW: (load(fen), evaluate()), side: me, nodes };
   }
 
-  return { analyze, MATE, load, gen, make, unmake, perft: function perft(d) { if (!d) return 1; let n = 0; for (const m of gen(false)) { if (make(m)) n += perft(d - 1); unmake(); } return n; } };
+  // 후보 몇 개만 더 깊이 본다. 돌려주는 값은 ms와 같은 순서의 점수
+  function refine(fen, ms, depth) {
+    load(fen); killer.fill(0); hist.fill(0);
+    const all = gen(false), key = m => SQ(m & 127) + SQ((m >> 7) & 127) + (((m >> 14) & 7) ? 'xpnbrqk'[(m >> 14) & 7] : ''), by = new Map(all.map(m => [key(m), m]));
+    let top = -MATE - 1;
+    return ms.map(x => { const m = by.get(x.from + x.to + (x.promotion || '')); if (!m) return x.sc; if (!make(m)) { unmake(); return x.sc; } const v = -searchN(depth - 1, -MATE - 1, Math.min(MATE + 1, 450 - top), 1); unmake(); if (v > top) top = v; return v; });
+  }
+
+  return { refine, analyze, MATE, load, gen, make, unmake, perft: function perft(d) { if (!d) return 1; let n = 0; for (const m of gen(false)) { if (make(m)) n += perft(d - 1); unmake(); } return n; } };
 })();
 
 function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
@@ -3559,7 +3575,7 @@ class Match {
     const tm = S['시간 관리'];
     const waste = 1 + (60 - tm) / 120 * (mv < 22 ? 1 : -0.6);
     let t = (rem / left + inc * 0.8) * (0.6 + Math.min(6, close) / 6 * 0.9) * waste * rnd(0.55, 1.45);
-    if (rem < this.tc.base * 0.03 && Math.random() < 0.04 * (1 - tm / 100) ** 2) return rem + 1; // 시간패
+    if (rem < this.tc.base * 0.03 && Math.random() < 0.04 * (1 - tm / 100) ** 2 * (inc >= 20 ? 0.12 : inc >= 5 ? 0.4 : 1)) return rem + 1; // 시간패(수당 추가 시간이 길수록 드물다)
     if (this.p[side].flags?.includes('thinker')) t *= 2;
     return Math.max(0.5, Math.min(t, rem * 0.4));
   }
@@ -3569,15 +3585,19 @@ class Match {
     const ch = this.ch, side = this.ply % 2, me = this.p[side], S = me.stats, st = (me.strat || defaultStrat())[side ? 'b' : 'w'];
     const fen = ch.fen();
     const inj = this._inj; this._inj = null;
-    const A = inj ? { moves: inj.ms, npm: inj.npm } : Eng.analyze(fen, S['계산 깊이'] >= 70 ? 4 : 3);
-    const ms = A.moves, best = ms[0];
+    const A = inj ? { moves: inj.ms, npm: inj.npm } : Eng.analyze(fen, 3);
+    const ms = A.moves;
+    // 내장 엔진: 앞선 후보들은 더 깊이 봐서 그 값을 실제 평가로 삼고, 얕게 본 값(sh)은 따로 둔다. 기량이 낮은 선수는 얕은 값만 보고 속는다
+    if (!inj && ms.length > 1) { const c = ms.slice(0, 6), v = Eng.refine(fen, c, A.npm <= 2600 ? 5 : 4); ms.forEach(m => m.sh = m.sc); c.forEach((m, i) => m.sc = v[i]); ms.sort((a, b) => b.sc - a.sc); }
+    const best = ms[0];
     const phase = this.phase(A.npm);
     const evalMe = best.sc;
     const pressure = this.clock[side] < Math.max(20, this.tc.base * 0.06);
     let choice = null, why = null, tag = null, bookName = null;
 
     // 기권
-    const thr = -750 - S['투지'] * 4;
+    // 레이팅이 높을수록 진 국면을 일찍 알아보고 던진다. 낮으면 메이트까지 두는 일이 많다
+    const lvR = clamp(((me.rating || 1500) - 1000) / 1500, 0, 1), thr = -(1150 - 720 * lvR) - S['투지'] * 1.5;
     if (best.sc < thr) this.badStreak[side]++; else this.badStreak[side] = 0;
     if (this.badStreak[side] >= 3 && this.ply > 20) {
       return this.finish(side ? '1-0' : '0-1', `${me.name} 기권`);
@@ -3587,14 +3607,14 @@ class Match {
     const other = this.p[side ^ 1], ost = (other.strat || defaultStrat())[side ? 'w' : 'b'];
     const moveNo = Math.floor(this.ply / 2) + 1;
     this.drawCD ||= [0, 0];
-    if (moveNo > 30 && st.draw !== 'refuse' && this.ply >= this.drawCD[side] && Math.abs(best.sc) < 60) {
-      const recent = this.recs.slice(-10);
-      const calm = recent.length === 10 && recent.every(r => Math.abs(r.evW) < 80) && recent.filter(r => r.captured).length <= 4;
+    if (moveNo > 30 && st.draw !== 'refuse' && this.ply >= this.drawCD[side] && Math.abs(best.sc) < (inj ? 60 : 100)) {
+      const nR = inj ? 10 : (me.rating || 0) >= 2200 ? 6 : 8, recent = this.recs.slice(-nR);
+      const calm = recent.length === nR && recent.every(r => Math.abs(r.evW) < (inj ? 80 : 120)) && recent.filter(r => r.captured).length <= 4;
       if (calm) {
         const gap = (me.rating || 0) - (other.rating || 0);
         let heavy = 0; for (const row of ch.board()) for (const q of row) if (q && q.type !== 'p' && q.type !== 'k') heavy++;
         const simp = (heavy <= 6 ? 2 : heavy <= 10 ? 1.4 : 1) * (moveNo > 45 ? 1.5 : 1);
-        const offerP = ({ pref: 0.16, bal: 0.08 }[st.draw] ?? 0.08) * simp * (gap > 0 ? Math.exp(-gap / 120) : 1);
+        const offerP = ({ pref: 0.16, bal: 0.08 }[st.draw] ?? 0.08) * simp * clamp(((me.rating || 1500) - 900) / 750, 0.4, 2.4) * (inj ? 1 : 1 + clamp(((me.rating || 1500) - 1500) / 400, 0, 3.5)) * (gap > 0 ? Math.exp(-gap / 120) : 1);
         if (Math.random() < offerP) {
           const accP = ({ pref: 0.9, bal: 0.55, refuse: 0 }[ost.draw] ?? 0.55) * (gap < 0 ? Math.exp(gap / 120) : 1) * (best.sc > 0 ? 1.3 : 1);
           if (Math.random() < accP) return this.finish('1/2-1/2', '합의 무승부');
@@ -3621,23 +3641,22 @@ class Match {
     if (!choice) {
       const k = this.skill(side, phase, evalMe, pressure);
       const own = Math.max(-500, Math.min(500, evalMe));
-      const sigma = 45 * Math.exp(-k / 16) * (pressure ? 1.5 : 1);
       const fl = me.flags || [];
-      const perc = ms.map(m => ({ ...m, v: m.sc + styleCp(ch, m, st, phase) + gauss() * sigma }));
+      const deepSee = Math.random() < clamp(BI_TUNE.q0 + (k - 21) * BI_TUNE.q1, 0.05, 0.97);
+      const perc = ms.map(m => ({ ...m, v: (deepSee ? m.sc : m.sh ?? m.sc) + styleCp(ch, m, st, phase) }));
       // 메이트 감지
       if (!choice && best.sc > Eng.MATE - 50 && Math.random() < mateFind(S['메이트 감지'], Math.ceil((Eng.MATE - best.sc) / 2))) { choice = best; tag = 'mate'; }
       // 능력치·특성에 따른 직접 선택(최선 수를 둘 확률 보정)
       if (!choice) { const d = directPick(ch, me, ms, phase); if (d) { choice = d.mv; tag = d.tag; } }
-      // 실수 사건: 능력치가 낮을수록 자주, 크게
-      const pErr = 0.2 * Math.exp(-(k - 11) / 9) * (pressure ? 1.8 : 1);
-      if (!choice && Math.random() < pErr) {
-        const bad = perc.filter(m => best.sc - m.sc >= 45);
-        if (bad.length) {
-          const scale = 30 + (50 - k) * 12;
-          let tot = 0; const w = bad.map(m => (tot += Math.exp(-(best.sc - m.sc) / scale)));
-          const x = Math.random() * tot; choice = bad[w.findIndex(v => v >= x)];
-          missed = Math.random() < 0.5;
-        }
+      // 수 고르기: 최선에서 멀수록 둘 확률이 줄고, 그 줄어드는 정도(s)가 기량이다. 기량이 낮으면 비슷비슷한 아쉬운 수가 자주 나오고, 높으면 거의 정확하다
+      // 이미 크게 기운 국면에서는 같은 폰 차이도 덜 중요하게 느낀다(기대 승률 차이 위주로 본다)
+      if (!choice) {
+        // 강한 상대일수록 까다로운 문제를 내므로 평소보다 정확도가 떨어지고, 약한 상대면 반대다. 백은 선공의 이점이 조금 있다
+        const kh = this.kAvg ||= [null, null]; kh[side] = kh[side] == null ? k : kh[side] * 0.9 + k * 0.1;
+        const E0 = 1000 + (k - 11) * 50, dE = kh[side ^ 1] == null ? 0 : (kh[side] - kh[side ^ 1]) * 50, E = E0 + dE * (BI_TUNE.b0 + BI_TUNE.b1 * clamp((E0 - 1500) / 900, 0, 1)) + (side ? -18 : 18), sc = BI_TUNE.s0 * Math.exp(-(E - 1500) / BI_TUNE.E) * (pressure ? 1.6 : 1), vb = Math.max(...perc.map(m => m.v)), wb = winPct(vb);
+        let tot = 0; const w = perc.map(m => { const d = Math.max(0, wb - winPct(m.v)) + Math.max(0, vb - m.v) * 0.012; return tot += Math.exp(-Math.pow(d / sc, BI_TUNE.c)); });
+        const x = Math.random() * tot; choice = perc[w.findIndex(v => v >= x)] || perc[0];
+        if (best.sc - choice.sc >= 45) missed = Math.random() < 0.5;
       }
       if (!choice) choice = perc.reduce((a, c) => c.v > a.v ? c : a);
       // 실수 점검
@@ -3916,14 +3935,23 @@ function winPct(cp) { cp = clamp(cp, -1500, 1500); return 50 + 50 * (2 / (1 + Ma
 // 기대 점수(%, 체스닷컴 방식): 같은 평가라도 레이팅이 높을수록 우세를 승리로 잇기 쉽다. 기울기는 게임용 어림값
 function epOf(cp, R) { const k = 0.00368208 * clamp(0.7 + 0.3 * (R || 1500) / 1500, 0.75, 1.35); cp = clamp(cp, -1500, 1500); return 100 / (1 + Math.exp(-k * cp)); }
 // 한 수 점수: 잃은 기대 점수만큼 시험 점수처럼 깎는다(체스닷컴 CAPS2는 공식이 비공개라 같은 꼴로 어림)
-const ACC_PTS = [[0, 100], [0.01, 97], [2, 90], [5, 74], [10, 54], [20, 30], [40, 8], [100, 0]];
+const ACC_PTS = [[0, 100], [0.01, 97], [2, 90], [5, 72], [10, 48], [20, 24], [40, 5], [100, 0]];
 function moveAcc(r) { const d = r.drop ?? 0; for (let i = 1; i < ACC_PTS.length; i++) { const [x1, y1] = ACC_PTS[i - 1], [x2, y2] = ACC_PTS[i]; if (d <= x2) return y1 + (y2 - y1) * (d - x1) / (x2 - x1); } return 0; }
-// 경기 정확도: 이론 수·유일한 수를 뺀 내 수들의 평균(소수 첫째 자리)
-function gameAcc(recs, side) { const rs = recs.filter(r => r.side === side && !r.book && r.cls !== 'forced'); if (!rs.length) return null; return Math.round(rs.reduce((t, r) => t + moveAcc(r), 0) / rs.length * 10) / 10; }
+// 경기 정확도: 이론 수·유일한 수를 뺀 내 수들의 산술 평균과 조화 평균을 섞는다(소수 첫째 자리).
+// 조화 평균은 큰 실수 몇 개에 크게 깎이므로, 쉬운 수를 많이 뒀다고 블런더가 묻히지 않는다(리체스 공개 공식과 같은 생각)
+function gameAcc(recs, side) {
+  const v = recs.filter(r => r.side === side && !r.book && r.cls !== 'forced').map(moveAcc); if (!v.length) return null;
+  const n = v.length, am = v.reduce((t, x) => t + x, 0) / n, hm = n / v.reduce((t, x) => t + 1 / Math.max(8, x), 0), w = ACC_HM * Math.min(1, n / 12);
+  return Math.round(((1 - w) * am + w * hm) * 10) / 10;
+}
+const ACC_HM = 0.6;
+// 내장 엔진(스킵용)의 수 고르기: 정확도·승률이 Maia·Stockfish 대국과 비슷하도록 맞춘 값
+const BI_TUNE = { s0: 2.0, E: 900, c: 0.55, q0: 0.35, q1: 0.028, b0: 0.3, b1: 0.45 };
 // 결과만 필요한 대국(내가 없는 판)
 function quickResult(ra, rb) {
   const e = 1 / (1 + 10 ** ((rb - ra) / 400));
-  const dr = clamp(0.32 - Math.abs(e - 0.5) * 0.5, 0.08, 0.35) * clamp((ra + rb) / 2 / 2000, 0.4, 1.2);
+  // 무승부율: 클럽급 15~20%, 마스터급 40%대, 정상급 50% 남짓. 실력 차가 크면 줄어든다
+  const av = (ra + rb) / 2, d0 = clamp(0.16 + (av - 1200) / 1500 * 0.33, 0.12, 0.54), dr = Math.min(d0 * (1 - Math.abs(e - 0.5) * 1.3), 2 * Math.min(e, 1 - e) * 0.9);
   const x = Math.random();
   if (x < e - dr / 2) return 1; if (x < e + dr / 2) return 0.5; return 0;
 }
@@ -4036,7 +4064,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   st0.first = reps.find(id => repById(id).cat === 'w'); st0.vsE4 = reps.find(id => repById(id).cat === 'e4'); st0.vsD4 = reps.find(id => repById(id).cat === 'd4'); st0.vsC4 = 'rsic';
   if (traits.includes('london')) st0.first = 'london';
   W = {
-    v: 17, year: 1, week: 1, ended: false, endReason: null,
+    v: 18, year: 1, week: 1, ended: false, endReason: null,
     p: {
       pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : r1(clamp(78 + gauss() * 6, 55, 100)), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: 16, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
@@ -4094,7 +4122,7 @@ function ageCurve(x) {
   if (x.s0 != null) {
     // 현역: 게임 시작(2026년 말) 실력 s0에서 출발. 전성기 전이면 전성기까지 자라고, 지났으면 나이에 따라 내려간다
     if (x.a0 < x.peakAge && x.age < x.peakAge) return x.s0 + (x.peak - x.s0) * Math.pow((x.age - x.a0) / (x.peakAge - x.a0), 0.85);
-    const end = Math.max(x.peakAge, 30) + 4, std = a => a <= end ? x.peak : x.peak - Math.pow(a - end, 1.3) * 4;
+    const end = Math.max(x.peakAge, 30) + 4, std = a => a <= end ? x.peak : x.peak - Math.pow(a - end, 1.3) * 5;
     const c = x.a0 < x.peakAge ? 0 : (x.s0 - std(x.a0)) * (x.a0 < 34 ? Math.pow(0.9, x.age - x.a0) : 1);   // 젊을수록 부진에서 돌아온다
     return std(x.age) + c;
   }
@@ -4169,11 +4197,13 @@ function protoCurve(x) {
 function freshName(gen) { let n; for (let i = 0; i < 30; i++) { n = gen(); if (!rankFind(n) && !LEGEND_BY[n]) return n; } return n; }
 function prospect() {
   for (let t = 0; t < 60; t++) {
-    const P = r1(Math.random() < 0.002 ? rnd(87.5, 90.5) : 58.1 + 29.3 * Math.pow(Math.random(), 1.6)), realize = clamp(0.975 + gauss() * 0.02, 0.93, 1);
+    const P = r1(Math.random() < 0.002 ? rnd(87.5, 90.5) : 58.1 + 29.3 * Math.pow(Math.random(), 1.6)), g = Math.random() < 0.1 ? 'F' : 'M';
+    // 여자 선수는 지금 현실의 참가 인구·훈련 환경 차이를 반영해, 재능만큼 다 크지 못하는 경우가 많다고 본다(여자 1위가 역대 최고 2735를 넘는 일이 드물게)
+    const realize = clamp(0.975 + gauss() * 0.02, 0.93, 1) * (g === 'F' ? 0.965 : 1);
     const peak = ratingOfLevel(P * realize); if (peak < 2080) continue;
     const v = Math.random(), type = peak >= 2760 ? (v < 0.8 ? 'norm' : 'late') : v < 0.18 ? 'early' : v < 0.3 ? 'late' : 'norm';
     const peakAge = type === 'early' ? ri(19, 22) : type === 'late' ? ri(30, 33) : ri(24, 29);
-    const nat = natPick(), g = Math.random() < 0.1 ? 'F' : 'M';
+    const nat = natPick();
     const x = { name: freshName(() => natName(nat, g)), g, nat, age: 12, pot: P, peak, peakAge, type, curve: 'p', cat: 'N', style: pick(['bal', 'bal', 'agg', 'solid', 'sharp', 'safe', 'xagg', 'simple']), real: false, rookie: true };
     syncPeak(x); if (x.peak < 2080) continue;
     while (x.age < Math.min(21, x.peakAge) && protoCurve(x) < 2000) x.age++;
@@ -4185,7 +4215,7 @@ function prospect() {
 function setPros(x) { x.born = (W?.year || 1) - x.age; x.base = protoCurve(x) + (x.fm || 0); x.r = Math.round(x.base + rnd(-20, 20)); x.titleN = x.r >= 2500 ? 'GM' : x.r >= 2400 ? 'IM' : x.r >= 2300 ? 'FM' : ''; }
 // 해마다: 실력(base)만 자란다. 레이팅은 그해 둔 대국 결과로 따라온다
 function growPros(x) { x.base = protoCurve(x) + (x.fm || 0); x.titleN = x.r >= 2500 ? 'GM' : x.r >= 2400 ? 'IM' : x.r >= 2300 ? 'FM' : x.titleN || ''; }
-const PROS_PER_YEAR = 20;
+const PROS_PER_YEAR = 27;
 // 과거 레전드를 유망주로: 실제 기량 근처에서 클 그릇(잠재력)과 실현 정도, 전성기 나이가 판마다 조금씩 다르다
 function legendProspect(L) {
   // 잠재력 = 실제로 도달했던 최대 기량(평가표 전성기). 그 위로는 크지 않는다.
@@ -4244,7 +4274,7 @@ function yearProspects() {
 }
 // 세계 랭킹을 채우는 가상의 그랜드마스터
 function filler(young) {
-  const peak = young ? ri(2510, 2650) : ri(2470, 2590), pa = ri(24, 30), w = { name: freshName(fName), nat: natPick(), peak, peakAge: pa, age: young ? ri(19, 25) : ri(19, 42), cat: 'N', style: pick(['bal', 'agg', 'solid', 'sharp', 'safe']), tr: [], real: false, titleN: 'GM' };
+  const peak = young ? ri(2550, 2660) : ri(2470, 2590), pa = ri(24, 30), w = { name: freshName(fName), nat: natPick(), peak, peakAge: pa, age: young ? ri(19, 25) : ri(19, 42), cat: 'N', style: pick(['bal', 'agg', 'solid', 'sharp', 'safe']), tr: [], real: false, titleN: 'GM' };
   syncPeak(w); w.base = ageCurve(w); w.r = Math.round(w.base + rnd(-25, 25)); return w;
 }
 function newcomer() {
@@ -4284,11 +4314,13 @@ function makeRankings(alumni) {
 function eloPair(a, b, s, ka, kb) { const e = EXP(a.r, b.r); a.r = Math.round((a.r + ka * (s - e)) * 10) / 10; b.r = Math.round((b.r + kb * (e - s)) * 10) / 10; }
 const kOf = x => x.r < 2300 && (x.age || 30) < 18 ? 40 : x.r < 2400 ? 20 : 10;
 function weekGames(L, rate) {
+  // 지금 대회를 뛰는 선수는 그 대국이 이미 반영되므로 따로 더 두지 않는다
+  const busy = new Set(); for (const v of W.live || []) if (!v.done && v.tc[0] >= 3600) v.ps.forEach(x => busy.add(x.name));
   L.sort((a, b) => b.r - a.r);
   for (let i = 0; i < L.length; i++) {
-    const a = L[i]; if (Math.random() > rate * (a.act ?? 1)) continue;
+    const a = L[i]; if (busy.has(a.name) || Math.random() > rate * (a.act ?? 1)) continue;
     // 비슷한 상대와 주로 두지만, 오픈·단체전에서는 훨씬 넓게 섞인다(정상급끼리만 두면 그 집단의 점수가 통째로 부푼다)
-    const b = L[clamp(i + (Math.random() < 0.5 ? -1 : 1) * (Math.random() < 0.45 ? ri(1, 14) : ri(10, 110)), 0, L.length - 1)]; if (a === b || Math.random() > (b.act ?? 1)) continue;
+    const b = L[clamp(i + (Math.random() < 0.5 ? -1 : 1) * (Math.random() < 0.45 ? ri(1, 14) : ri(10, 110)), 0, L.length - 1)]; if (a === b || busy.has(b.name) || Math.random() > (b.act ?? 1)) continue;
     eloPair(a, b, quickResult((a.base ?? a.r) + gauss() * 20, (b.base ?? b.r) + gauss() * 20), kOf(a), kOf(b));
   }
   // 새로 크는 선수들이 점수를 빨아들여 전체가 가라앉는 것(디플레이션)만 막는다: 비슷한 순위 60명의 평균 점수를 그들의 평균 실력에 아주 천천히 맞춘다(개인 점수는 대국 결과로만 변한다)
@@ -4299,7 +4331,7 @@ const roundR = L => L.forEach(x => { x.r = Math.round(x.r); x.best = Math.max(x.
 function driftRankings(year) {
   if (!year) {
     for (const x of W.rank.kr) if (x.base == null) x.base = Math.round(x.r + (hashN(x.name, 41) - 0.5) * 80);
-    weekGames(W.rank.wd, 0.65); weekGames([...(W.rank.pp || []), ...W.rank.kr], 0.8); roundR(W.rank.wd); roundR(W.rank.pp || []); roundR(W.rank.kr);
+    weekGames(W.rank.wd, 0.5); weekGames([...(W.rank.pp || []), ...W.rank.kr], 0.8); roundR(W.rank.wd); roundR(W.rank.pp || []); roundR(W.rank.kr);
   } else {
     for (const x of W.rank.kr) { const cap = potRating(potOf(x)); x.base = Math.round((x.base ?? x.r) + (x.age < 25 ? rnd(0, 26) * clamp((cap - (x.base ?? x.r)) / 150, 0, 1) : x.age > 38 ? -rnd(0, 12) : rnd(-5, 5))); x.age++; }
     const out = [];
@@ -4317,7 +4349,7 @@ function driftRankings(year) {
     }
     yearProspects();
     // 은퇴로 빈 자리는 해마다 새로 올라온 그랜드마스터가 채운다(세계 랭킹이 점점 비지 않게)
-    for (let i = 0; i < 12 && W.rank.wd.length < 270; i++) W.rank.wd.push(filler(true));
+    for (let i = 0; i < 14 && W.rank.wd.length < 285; i++) W.rank.wd.push(filler(true));
     if (!W.rank.wd.some(x => x.name === W.rank.champ) && W.rank.champ !== W.p.name) {
       W.rank.wd.sort((a, b) => b.r - a.r); const nc = W.rank.wd[0];
       news(`세계 챔피언이 은퇴해 ${nc.name}이(가) 타이틀을 물려받았다`); W.rank.champ = nc.name; hallChamp('champ', nc.name, null, '승계');
@@ -5270,6 +5302,10 @@ function migrate(w) {
     w.v = 16;
   }
   if (w.v < 17) migrate17(w);
+  if (w.v < 18) {   // 이름이 같은 가상 선수가 있으면 한 명의 이름을 바꾼다(능력치를 이름으로 찾기 때문)
+    const prev = W; W = w; try { const seen = new Set(), all = [...(w.rank?.wd || []), ...(w.rank?.pp || [])].sort((a, b) => !!b.real - !!a.real || b.r - a.r); for (const x of all) { if (seen.has(x.name) && !x.real && !x.alum) x.name = freshName(() => natName(x.nat, x.g || 'M')); seen.add(x.name); } } finally { W = prev; }
+    w.v = 18;
+  }
   return w;
 }
 // v0.38: 현역·레전드 재평가, 실력(능력치)과 점수(레이팅) 분리, 전원 능력치, 기록실
@@ -5440,7 +5476,11 @@ function playOthers() {
     recordResult(pr, wr !== undefined ? wr : quickResult(strOf(W.T.ps[pr.w]), strOf(W.T.ps[pr.b])));
   }
 }
-function kFactor() { const p = W.p; return p.games < 30 || (p.age < 18 && rep() < 2300) ? 40 : rep() < 2400 ? 20 : 10; }
+// K값: FIDE 기준(신인·18세 미만 40, 보통 20, 2400 이상 10)에, 최근 성적이 레이팅 기대치와 크게 어긋나면 더 크게 움직인다
+// (미국 체스연맹의 보너스 점수와 같은 생각). 실력이 빨리 늘었는데 점수가 뒤처져 약한 상대만 만나는 일을 막는다
+function kBase() { const p = W.p; return p.games < 30 || (p.age < 18 && rep() < 2300) ? 40 : rep() < 2400 ? 20 : 10; }
+function kFactor(k) { const v = (W.p.resid || {})[k || W.T?.k || 'c'] || [], n = v.length, a = n ? Math.abs(v.reduce((t, x) => t + x, 0) / n) : 0; return Math.round(Math.min(64, kBase() * (n >= 6 ? clamp(1 + (a - 0.08) * 9, 1, 3) : 1))); }
+function residAdd(k, d) { const r = W.p.resid ||= {}, v = r[k] ||= []; v.push(Math.round(d * 100) / 100); if (v.length > 14) v.shift(); }
 const EXP = (a, b) => 1 / (1 + 10 ** ((b - a) / 400));
 function xpGain(match, rp, side, mult = 1) {
   const p = W.p, S = p.stats, f = 3.5 * (1 + S['경험 흡수'] / 80) * (1 + S['복기 능력'] / 160) * mult;
@@ -5468,7 +5508,7 @@ function applyMyGame(match) {
   const white = pr.w === 0, opp = T.ps[white ? pr.b : pr.w];
   const sw = match.result === '1-0' ? 1 : match.result === '0-1' ? 0 : 0.5;
   const mine = white ? sw : 1 - sw;
-  const d = Math.round(kFactor() * (mine - EXP(T.start.r, opp.r)) * 10) / 10;
+  const d = Math.round(kFactor(T.k) * (mine - EXP(T.start.r, opp.r)) * 10) / 10; residAdd(T.k, mine - EXP(T.start.r, opp.r));
   T.rd += d; p.games++;
   recordResult(pr, sw);
   const side = white ? 0 : 1, rp = match.report(side);
@@ -6470,7 +6510,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.38</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.39</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -6882,7 +6922,7 @@ V.round = () => {
   if (pr.b === null) return `${head}<div class="panel" style="text-align:center">홀수 인원이라 이번 라운드는 <b class="gold">부전승</b>. 1점.</div><button class="btn go w" data-a="bye">다음</button><div class="panel">${standingsTable(st)}</div>${pairs}</div>`;
   const white = pr.w === 0, opp = T.ps[white ? pr.b : pr.w];
   const side = (nm, r, tr, w, tl, extra) => `<div style="text-align:center;min-width:0"><span class="chip" style="${w ? 'background:#fff;color:#111' : 'background:#111;color:#fff'}">${w ? '백' : '흑'}</span><div class="b ell" style="font-size:17px;margin-top:6px">${tl ? `<span class="chip tr">${tl}</span> ` : ''}${esc(nm)}</div><div style="margin:4px 0">${trChips(tr)}</div><div class="big gold" style="font-size:24px">${r}</div>${extra || ''}</div>`;
-  const ex = EXP(W.p.ratings[T.k], opp.r), K = kFactor();
+  const ex = EXP(W.p.ratings[T.k], opp.r), K = kFactor(T.k);
   return `${head}<div class="panel"><div class="grid" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center">${side(W.p.name, W.p.ratings[T.k], myTraitNames(), white, titleOf(peak()))}<b class="mute">VS</b>${side(opp.name, opp.r, opp.tr, !white, opp.title, `<div class="xs mute">${opp.real ? `${NAT_N[opp.nat] || opp.nat || ''}${opp.cat && opp.cat !== 'A' ? ` · <span class="gold">${CAT_N[opp.cat]}</span>` : ''}` : opp.pers || ''}${opp.name === W.rank.champ ? ' · 👑 세계 챔피언' : ''}${W.p.met[opp.name] ? ' · 전에 만남' : ''}</div><button class="chip" style="margin-top:8px;cursor:pointer" data-a="pcard" data-v="${esc(opp.name)}">능력치 보기</button>`)}</div>
     ${QUOTES[opp.name] && !PAST(opp.name) ? (() => { const [q, src] = QUOTES[opp.name][T.round % QUOTES[opp.name].length]; return `<div class="p2 sm" style="margin-top:10px;border-left:3px solid var(--gold)">“${esc(q)}”<div class="xs mute">${esc(opp.name)} · ${esc(src)}</div></div>`; })() : ''}
     ${PAST(opp.name) ? `<div class="xs gold" style="text-align:center;margin-top:6px">레전드 유망주</div>` : ''}
