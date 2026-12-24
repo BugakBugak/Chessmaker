@@ -1928,6 +1928,8 @@ const TRAITS = [
   { id: 'spurt', n: '막판 스퍼트', k: 'ment', fx: { last: 8, first: -8 } },
   { id: 'revenge', n: '설욕', k: 'ment', fx: { rev: 10, gloat: -7 } },
   { id: 'fragile', n: '유리 멘탈', k: 'ment', fx: { clean: 4, broke: -8 } },
+  // 실제로 아팠던 해의 성적은 앞뒤 해보다 평균 70점쯤 낮았다. 2700점에서 -8%와 +2%의 차이가 79점이고, 5년에 1년이라 평균은 0이다
+  { id: 'illness', n: '투병', k: 'ment', fx: { sick: -8, fit: 2 } },
   { id: 'classic', n: '체스의 정석', k: 'open', fx: { mid: -6, end: 8 } },
   { id: 'rebel', n: '이단아', k: 'open', fx: { op: -8, mid: 8, end: -6 } },
   { id: 'london', n: '런던의 제왕', k: 'open', fx: { lon: 10, lonx: -5, black: -8 } },
@@ -1939,13 +1941,13 @@ const TRAITS = [
 // 설명은 위 숫자에서 바로 만든다(숫자를 고치면 설명도 같이 바뀐다)
 const FX_T = { sacd: '희생하고 10수 동안', kx: '상대 킹이 드러나 있으면', kxme: '내 킹이 드러나 있으면', stormed: '킹 쪽 폰이 5번째 줄을 넘으면', up1: '+1 이상 유리할 때', dn1: '-1 이하로 불리할 때', up3: '+3 이상 유리할 때', dn3: '-3 이하로 불리할 때', m20: '20수까지', m20x: '그 뒤로는',
   press: '초읽기에 몰리면', calm: '평소에는', cl: '클래시컬에서', ra: '래피드에서', bl: '블리츠에서', bp: '비숍 둘이 살아 있으면', bpx: '하나라도 잃으면', noq: '퀸이 모두 사라지면', q: '퀸이 있으면', wild: '잡기·체크가 많이 얽힌 국면에서', quiet: '조용한 국면에서', over: '레이팅이 200 이상 높은 상대에게', weak: '200 이상 낮은 상대에게', big: '내 수준보다 큰 대회와 세계 타이틀 대회에서', small: '급이 낮은 대회에서',
-  last: '대회 마지막 1/3 라운드에서', first: '첫 1/3 라운드에서', rev: '직전에 진 상대에게', gloat: '직전에 이긴 상대에게', clean: '큰 실수를 하기 전까지', broke: '큰 실수를 한 뒤', op: '오프닝에서', mid: '미들게임에서', end: '엔드게임에서', lon: '런던 시스템을 두면', lonx: '백으로 다른 오프닝을 두면', gam: '겜빗이 나온 판이면', gamx: '아니면', well: '백으로 가장 익숙한 오프닝이면', wellx: '아니면', black: '흑일 때', white: '백일 때' };
+  last: '대회 마지막 1/3 라운드에서', first: '첫 1/3 라운드에서', rev: '직전에 진 상대에게', gloat: '직전에 이긴 상대에게', sick: '아픈 시기(5년에 1년꼴)에는', fit: '건강한 시기에는', clean: '큰 실수를 하기 전까지', broke: '큰 실수를 한 뒤', op: '오프닝에서', mid: '미들게임에서', end: '엔드게임에서', lon: '런던 시스템을 두면', lonx: '백으로 다른 오프닝을 두면', gam: '겜빗이 나온 판이면', gamx: '아니면', well: '백으로 가장 익숙한 오프닝이면', wellx: '아니면', black: '흑일 때', white: '백일 때' };
 const ACT_T = { sac: p => `희생 수가 있으면 건전하든 아니든 둘 확률 +${p}%`, hunt: p => `상대 킹 쪽으로 달려드는 수를 둘 확률 +${p}%(최선이 아니어도)`, storm: p => `킹 쪽 폰을 밀어붙일 확률 +${p}%(최선이 아니어도)`, greed: p => `공짜로 보이는 기물·폰을 잡을 확률 +${p}%(함정이어도)`, own: p => `최선 수가 우리 진영으로 가는 수면 둘 확률 +${p}%`, king: p => `엔드게임 전, 최선 수가 킹 이동이면 둘 확률 +${p}%`, gambit: p => `겜빗으로 틀 수 있으면 둘 확률 +${p}%` };
 const PRE_T = { london: '런던 시스템을 고를 확률 +30%', classic: '메인 라인을 고를 확률 +50%', rebel: '메인 라인을 두지 않는다', chameleon: '판마다 오프닝이 바뀌어 상대의 준비가 통하지 않는다', scramble: '시간을 조금 더 쓴다' };
 TRAITS.forEach(t => { const sg = v => (v > 0 ? '+' : '') + v + '%';
   t.flag = t.id;
   t.d = [PRE_T[t.id], ...Object.entries(t.act || {}).map(([k, p]) => ACT_T[k](Math.round(p * 100))), t.per ? `대회 중 질 때마다 기량 ${sg(t.per[0])}, 이길 때마다 ${sg(t.per[1])}(대회 동안 누적, ${sg(t.cap[0])}~${sg(t.cap[1])}까지)` : '', Object.entries(t.fx || {}).map(([k, v], i) => `${FX_T[k]} ${i ? '' : '기량 '}${sg(v)}`).join(' / ')].filter(Boolean).join('. '); });
-const TRAIT_KIND = { pref: '수 선택', skill: '상황 기량', ment: '대회·심리', open: '오프닝' };
+const TRAIT_KIND = { pref: '수 선택', skill: '상황 기량', ment: '대회·심리·건강', open: '오프닝' };
 
 const PERSONALITIES = ['난폭', '거만', '일반', '겸손', '소심'];
 const LINES = {
@@ -2526,17 +2528,19 @@ const LEG_PROF = {
 
 // 특성: 널리 알려진 기풍과 대국 습관을 게임 특성으로 옮긴 것(게임용 해석). 약점도 그 선수의 개성이라 실제로 그런 모습을 보였으면 붙인다.
 // 멘탈 특성의 근거: 널리 알려진 모습(네폼니아치·이반추크 멘헤라, 코르치노이 욕심쟁이, 마셜 약자멸시), 또는 실제 클래시컬 기보의 결과에서
-// 우연을 걷어내고도 80% 이상 뚜렷한 버릇(약한 상대에 강한 라르센, 강한 상대에 강한 스파스키, 진 상대에게 갚는 브론슈테인 등). 병력은 근거로 쓰지 않는다
+// 우연을 걷어내고도 80% 이상 뚜렷한 버릇(약한 상대에 강한 라르센, 강한 상대에 강한 스파스키, 진 상대에게 갚는 브론슈테인 등).
+// 투병: 병이 선수 생활에 실제로 영향을 준 기록이 있는 사람(본인 발언이나 전기로 확인). 딩 리런 우울증, 탈 신장병, 크람니크 강직성 척추염, 루빈스타인 정신 질환, 필즈버리·주커토르트 지병, 왕하오 소화기 질환.
+// 말년에만 아팠던 카파블랑카·슈타이니츠, 체스를 그만둔 뒤 아팠던 모피는 커리어 내내 붙는 특성으로 두지 않는다
 const LEG_TRAITS = {
   // 세계 챔피언
   '빌헬름 슈타이니츠': ['wall', 'bishops'], '에마누엘 라스커': ['fighter', 'spurt'], '호세 라울 카파블랑카': ['classic', 'noqueen'], '알렉산드르 알레힌': ['sac', 'brawler'], '막스 에이버': ['classic', 'revenge'],
-  '미하일 보트비닉': ['classic', 'deliberate'], '바실리 스미슬로프': ['noqueen', 'bishops', 'underdog'], '미하일 탈': ['sac', 'kinghunt'], '티그란 페트로시안': ['wall', 'crisis'], '보리스 스파스키': ['gambit', 'brawler', 'underdog'],
-  '바비 피셔': ['onewell', 'bishops'], '아나톨리 카르포프': ['wall', 'closer'], '가리 카스파로프': ['sac', 'kinghunt'], '블라디미르 크람니크': ['classic', 'noqueen'], '비스와나탄 아난드': ['speedy'],
-  '매그너스 칼슨': ['closer', 'noqueen'], '딩 리런': ['wall'], '구케시 도마라주': ['fighter'], '자보키르 신다로프': ['bigstage'],
+  '미하일 보트비닉': ['classic', 'deliberate'], '바실리 스미슬로프': ['noqueen', 'bishops', 'underdog'], '미하일 탈': ['sac', 'kinghunt', 'illness'], '티그란 페트로시안': ['wall', 'crisis'], '보리스 스파스키': ['gambit', 'brawler', 'underdog'],
+  '바비 피셔': ['onewell', 'bishops'], '아나톨리 카르포프': ['wall', 'closer'], '가리 카스파로프': ['sac', 'kinghunt'], '블라디미르 크람니크': ['classic', 'noqueen', 'illness'], '비스와나탄 아난드': ['speedy'],
+  '매그너스 칼슨': ['closer', 'noqueen'], '딩 리런': ['wall', 'illness'], '구케시 도마라주': ['fighter'], '자보키르 신다로프': ['bigstage'],
   '알렉산드르 할리프만': ['classic'], '루슬란 포노마료프': ['fighter'], '루스탐 카심잔노프': ['underdog'], '베셀린 토팔로프': ['sac', 'fighter'],
   // 레전드
-  '폴 모피': ['sac', 'gambit'], '아돌프 안데르센': ['gambit', 'kinghunt'], '요하네스 주커토르트': ['sac'], '미하일 치고린': ['rebel', 'gambit'], '지그베르트 타라시': ['classic', 'bishops'], '해리 필즈버리': ['kinghunt', 'revenge'],
-  '카를 슐레히터': ['wall'], '아키바 루빈스타인': ['classic', 'noqueen'], '프랭크 마셜': ['gambit', 'sac', 'bully'], '아론 님조비치': ['rebel', 'wall'], '리하르트 레티': ['rebel'], '게자 마로치': ['wall'],
+  '폴 모피': ['sac', 'gambit'], '아돌프 안데르센': ['gambit', 'kinghunt'], '요하네스 주커토르트': ['sac', 'illness'], '미하일 치고린': ['rebel', 'gambit'], '지그베르트 타라시': ['classic', 'bishops'], '해리 필즈버리': ['kinghunt', 'revenge', 'illness'],
+  '카를 슐레히터': ['wall'], '아키바 루빈스타인': ['classic', 'noqueen', 'illness'], '프랭크 마셜': ['gambit', 'sac', 'bully'], '아론 님조비치': ['rebel', 'wall'], '리하르트 레티': ['rebel'], '게자 마로치': ['wall'],
   '파울 케레스': ['gambit'], '다비드 브론슈테인': ['rebel', 'gambit', 'revenge'], '새뮤얼 레셰프스키': ['scramble'], '루벤 파인': ['classic'], '에핌 겔레르': ['classic', 'kinghunt'], '이사크 볼레슬랍스키': ['blackjack'],
   '미겔 나이도르프': ['brawler'], '빅토르 코르치노이': ['fighter', 'greedy'], '벤트 라르센': ['rebel', 'pstorm', 'bully'], '라요시 포르티시': ['classic', 'deliberate'], '얀 팀만': ['chameleon'], '레프 폴루가옙스키': ['classic'],
   '바실 이반추크': ['chameleon', 'menhera'], '보리스 겔판드': ['classic'], '페테르 레코': ['wall'], '가타 캄스키': ['london', 'fighter', 'underdog'], '피터 스비들러': ['blackjack'], '마이클 애덤스': ['bishops'], '알렉세이 시로프': ['sac', 'brawler'],
@@ -2551,7 +2555,7 @@ const LEG_TRAITS = {
   '웨이이': ['kinghunt', 'sac'], '빈센트 카이머': ['deliberate', 'classic'], '얀크시슈토프 두다': ['brawler'], '레이니에르 도밍게스': ['classic'], '레꽝리엠': ['classic'], '니할 사린': ['speedy'], '리하르드 라포르트': ['rebel', 'brawler'],
   '요르덴 반 포레스트': ['rebel'], '드미트리 안드레이킨': ['rebel', 'speedy'], '비딧 구지라티': ['classic'], '한스 니만': ['fighter'], '블라디미르 페도세예프': ['brawler', 'speedy'], '데이비드 하웰': ['scramble', 'noqueen'],
   '펜탈라 하리크리슈나': ['noqueen'], '블라디슬라프 아르테미예프': ['speedy', 'noqueen'], '볼로다르 무르진': ['speedy'], '다닐 두보프': ['rebel', 'gambit'], '바두르 조바바': ['rebel', 'brawler'], '라도스와프 보이타셰크': ['classic'],
-  '호세 에두아르도 마르티네스': ['speedy'], '라우나크 사드와니': ['speedy'], '훌리오 그란다': ['rebel'], '에밀 수토프스키': ['sac', 'kinghunt'], '살렘 살레': ['sac'], '왕하오': ['wall'],
+  '호세 에두아르도 마르티네스': ['speedy'], '라우나크 사드와니': ['speedy'], '훌리오 그란다': ['rebel'], '에밀 수토프스키': ['sac', 'kinghunt'], '살렘 살레': ['sac'], '왕하오': ['wall', 'illness'],
   '블라디미르 말라호프': ['bishops', 'bully'], '알렉산더 오니슈크': ['classic', 'bully'], '에티엔 바크로': ['bishops', 'bully'], '페테르 하이네 닐센': ['wall', 'revenge']
 };
 // 기록이 적은 실존 선수는 데이터에 적힌 기풍에서 어울리는 특성 하나를 정한다(멘탈 특성은 기풍만으로는 알 수 없어 위 표에서만 붙인다)
@@ -3675,7 +3679,7 @@ function sacMove(ch, m) {
 // ----- 특성 -----
 // 특성마다 수를 고르는 성향(act: 확률)과 상황별 기량 변화(fx: 상황 → %)를 data.js의 표 하나로 정한다. 상황은 Match.sit()이 판정한다
 const FX_OF = {}; TRAITS.forEach(t => FX_OF[t.flag] = t);
-// 판을 보지 않아도 정해지는 상황: 상대와의 레이팅 차, 무대 크기, 대회 초반·막판, 지난 맞대결
+// 판을 보지 않아도 정해지는 상황: 상대와의 레이팅 차, 무대 크기, 대회 초반·막판, 지난 맞대결, 몸 상태
 function sitOut(pl, o, k) {
   const gap = o.rating - pl.rating;
   switch (k) {
@@ -3683,6 +3687,7 @@ function sitOut(pl, o, k) {
     case 'big': return (pl.stage || 0) > 0; case 'small': return (pl.stage || 0) < 0;
     case 'first': return pl.part === 'first'; case 'last': return pl.part === 'last';
     case 'rev': return pl.vs === 0; case 'gloat': return pl.vs === 1;
+    case 'sick': return !!pl.sick; case 'fit': return !pl.sick;
   }
 }
 // 관람하지 않은 판에 쓰는 멘탈 특성의 기량 변화(%). 유리 멘탈처럼 판 안에서 벌어진 일에 달린 것은 판을 봐야 알 수 있어 뺀다
@@ -4586,6 +4591,17 @@ function npcTraits(x) {
   if (x.real) { const pool = STYLE_TRAITS[x.style] || STYLE_TRAITS.bal; return [pool[Math.floor(hashN(x.name || '', 80) * pool.length)]]; }
   return (x.trs ||= rollTraits()).slice();
 }
+// 투병: 아픈 시기는 한 해(52주)씩, 평균 5년에 1년꼴로 온다. 저장하지 않고 이름·주차·이번 커리어로 정하므로 다시 불러와도 바뀌지 않는다
+const SICK_P = 0.2;
+function sickAt(name, aw = absWeek()) {
+  const b = Math.floor((aw - 1 + Math.floor(hashN(name, 71) * 52)) / 52);
+  return (b > 0 || name !== W.p.name) && hashN(`${b}|${name}|${W.p.name}|${W.p.pot}`, 72) < SICK_P;
+}
+const sickNow = (name, tr, aw) => !!W && !!tr && tr.includes('illness') && sickAt(name, aw);
+// 아픈 시기에는 대회를 절반쯤 쉰다(타이틀 매치는 나간다)
+const resting = (x, key) => sickNow(x.name, npcTraits(x)) && hashN(`${key}|${W.year}|${x.name}`, 73) < 0.5;
+// 대회 밖 대국에 쓰는 지금 몸 상태의 실력
+function bodyStr(x) { const s = x.base ?? x.r, tr = npcTraits(x); return tr.includes('illness') ? moodElo(s, FX_OF.illness.fx[sickAt(x.name) ? 'sick' : 'fit']) : s; }
 // 새 게임·연말·저장 불러오기 때 아직 특성이 없는 가상 선수에게 미리 정해 둔다
 function seedTraits() { for (const k of ['wd', 'pp', 'kr']) for (const x of W.rank?.[k] || []) if (!x.real && !x.alum) npcTraits(x); }
 function ageCurve(x) {
@@ -4823,10 +4839,10 @@ function weekGames(L, rate) {
   const busy = new Set(); for (const v of W.live || []) if (!v.done && v.tc[0] >= 3600) v.ps.forEach(x => busy.add(x.name));
   L.sort((a, b) => b.r - a.r);
   for (let i = 0; i < L.length; i++) {
-    const a = L[i]; if (busy.has(a.name) || Math.random() > rate * (a.act ?? 1)) continue;
+    const a = L[i], act = x => (x.act ?? 1) * (sickNow(x.name, npcTraits(x)) ? 0.5 : 1); if (busy.has(a.name) || Math.random() > rate * act(a)) continue;
     // 비슷한 상대와 주로 두지만, 오픈·단체전에서는 훨씬 넓게 섞인다(정상급끼리만 두면 그 집단의 점수가 통째로 부푼다)
-    const b = L[clamp(i + (Math.random() < 0.5 ? -1 : 1) * (Math.random() < 0.45 ? ri(1, 14) : ri(10, 110)), 0, L.length - 1)]; if (a === b || busy.has(b.name) || Math.random() > (b.act ?? 1)) continue;
-    eloPair(a, b, quickResult((a.base ?? a.r) + gauss() * 20, (b.base ?? b.r) + gauss() * 20), kOf(a), kOf(b));
+    const b = L[clamp(i + (Math.random() < 0.5 ? -1 : 1) * (Math.random() < 0.45 ? ri(1, 14) : ri(10, 110)), 0, L.length - 1)]; if (a === b || busy.has(b.name) || Math.random() > act(b)) continue;
+    eloPair(a, b, quickResult(bodyStr(a) + gauss() * 20, bodyStr(b) + gauss() * 20), kOf(a), kOf(b));
   }
   // 새로 크는 선수들이 점수를 빨아들여 전체가 가라앉는 것(디플레이션)만 막는다: 비슷한 순위 60명의 평균 점수를 그들의 평균 실력에 아주 천천히 맞춘다(개인 점수는 대국 결과로만 변한다)
   const g = L.map(x => (x.base ?? x.r) - x.r), n = L.length; let sum = 0; const pre = [0]; g.forEach(v => pre.push(sum += v));
@@ -5014,7 +5030,7 @@ function realBlock(t) {
 // 대회별 참가자 구성
 function realField(t, ev, add, used) {
   const L = W.rank.wd.slice().sort((a, b) => b.r - a.r), need = () => t.size - used.size;
-  const take = x => { if (!x || used.has(x.name) || need() <= 0) return; used.add(x.name); add({ ...worldEntry(x), defending: W.evHist?.[ev.id]?.w === x.name }); };
+  const take = x => { if (!x || used.has(x.name) || need() <= 0 || resting(x, ev.id)) return; used.add(x.name); add({ ...worldEntry(x), defending: W.evHist?.[ev.id]?.w === x.name }); };
   const youthList = () => [...(W.rank.pp || []), ...W.rank.wd.filter(x => x.age <= 21)].sort((a, b) => b.r - a.r);
   if (ev.pool === 'wmatch') { const WL = womenList(); const c = W.rank.wchamp === W.p.name ? WL.find(x => x.name === W.wchallenger) || WL[0] : (WL.find(x => x.name === W.rank.wchamp) || WL[0]); if (c) add({ ...worldEntry(c), champ: true, defending: true }); return; }
   if (ev.pool === 'women') {
@@ -5035,14 +5051,15 @@ function realField(t, ev, add, used) {
   }
   if (ev.pool === 'youth') { youthList().filter(x => x.age <= (ev.maxAge || 20)).slice(0, Math.floor(t.size * 0.6)).forEach(x => Math.random() < 0.8 && take(x)); return; }
   if (ev.pool === 'asia') L.filter(x => ['IND', 'CHN', 'UZB', 'IRI', 'VIE', 'KAZ', 'MGL', 'PHI', 'INA', 'SGP', 'BAN', 'KOR', 'QAT', 'UAE', 'SRI', 'MAS'].includes(x.nat) && x.r < t.avg + 350).slice(0, 25).forEach(x => Math.random() < 0.6 && take(x));
-  if (ev.pool === 'kr') { natAll().slice(0, t.size - 2).forEach(x => { if (need() > 0 && !used.has(x.name)) { used.add(x.name); if (!W.rank.kr.includes(x)) { add({ ...worldEntry(x), defending: W.evHist?.[ev.id]?.w === x.name }); return; } add({ name: x.name, r: x.r, nat: natOf(x) || myNat(), g: x.g, title: x.t || npcTitle(x.r), tr: npcTraits(x), ...(x.real ? { real: true } : {}) }); } }); return; }
+  if (ev.pool === 'kr') { natAll().filter(x => !resting(x, ev.id)).slice(0, t.size - 2).forEach(x => { if (need() > 0 && !used.has(x.name)) { used.add(x.name); if (!W.rank.kr.includes(x)) { add({ ...worldEntry(x), defending: W.evHist?.[ev.id]?.w === x.name }); return; } add({ name: x.name, r: x.r, nat: natOf(x) || myNat(), g: x.g, title: x.t || npcTitle(x.r), tr: npcTraits(x), ...(x.real ? { real: true } : {}) }); } }); return; }
 }
 // 플레이어가 나가지 않은 대회: 결과를 뉴스로
 function realPool(ev, L) {
-  if (ev.pool === 'women') return womenList().slice(0, ev.size);
+  const up = x => !resting(x, ev.id); L = L.filter(up);
+  if (ev.pool === 'women') return womenList().filter(up).slice(0, ev.size);
   if (ev.pool === 'nat') return L.filter(x => x.nat === ev.natOnly).slice(0, ev.size);
-  if (ev.pool === 'kr') return natAll().slice(0, 12);
-  if (ev.pool === 'youth') return [...(W.rank.pp || []), ...L].filter(x => x.age <= (ev.maxAge || 20)).sort((a, b) => b.r - a.r).slice(0, 20);
+  if (ev.pool === 'kr') return natAll().filter(up).slice(0, 12);
+  if (ev.pool === 'youth') return [...(W.rank.pp || []).filter(up), ...L].filter(x => x.age <= (ev.maxAge || 20)).sort((a, b) => b.r - a.r).slice(0, 20);
   if (ev.pool === 'top') return L.slice(0, Math.max(ev.size, ev.top || 10)).slice(0, ev.size + 4);
   if (ev.pool === 'band') return L.slice(ev.band[0], ev.band[0] + 40);
   return L.filter(x => x.r < (ev.avg || 2400) + 350).slice(0, 30);
@@ -5107,12 +5124,12 @@ function realFinish(ev, win) {
 // 라운드마다 대진이 나오고, 판마다 결과가 쌓여 순위가 바뀐다. 진행 중인 라운드의 판은 골라서 관람할 수 있고, 관람한 판은 그 결과가 그대로 기록된다
 const liveFind = name => W.rank.wd.find(x => x.name === name) || (W.rank.pp || []).find(x => x.name === name) || W.rank.kr.find(x => x.name === name);
 const liveStr = (L, e) => { const x = liveFind(e.name); return (x ? (x.base ?? x.r) : e.r) + (e.f || 0); };
-// 관람하지 않은 판에서도 멘탈 특성은 설명 그대로 작동한다: 이 대회에서 이기고 진 횟수, 레이팅 차, 무대 크기, 초반·막판, 지난 맞대결.
+// 관람하지 않은 판에서도 멘탈 특성은 설명 그대로 작동한다: 이 대회에서 이기고 진 횟수, 레이팅 차, 무대 크기, 초반·막판, 지난 맞대결, 몸 상태.
 // a·b: 대회 참가자(r, res, opp), c: { t: 대회, rd: 라운드, n: 전체 라운드 }. 두 사람의 이번 판 실력을 돌려준다
 function moodPair(a, b, ra, rb, ta, tb, c) {
   const ment = tr => tr.some(id => traitOf(id)?.k === 'ment'); if (!ment(ta) && !ment(tb)) return [ra, rb];
   const vs = c.vs !== undefined ? c.vs : lastMeet(a, b), part = partOf(c.rd, c.n), cnt = (x, v) => (x.res || []).filter(y => y === v).length;
-  const F = (x, tr, v) => ({ rating: x.r, flags: tr.map(id => traitOf(id)?.flag), tw: cnt(x, 1), tl: cnt(x, 0), stage: stageOf(x.r, c.t), part, vs: v });
+  const F = (x, tr, v) => ({ rating: x.r, flags: tr.map(id => traitOf(id)?.flag), tw: cnt(x, 1), tl: cnt(x, 0), stage: stageOf(x.r, c.t), part, vs: v, sick: sickNow(x.name, tr) });
   const fa = F(a, ta, vs), fb = F(b, tb, vs == null ? null : 1 - vs);
   return [moodElo(ra, mentPct(fa, fb)), moodElo(rb, mentPct(fb, fa))];
 }
@@ -5285,6 +5302,7 @@ function endWeek(code) {
   if (W.week > 52) { W.week = 1; yearEnd(); W.year++; }
   if (p.abroad && absWeek() >= p.abroad.until) { log(`${ABROAD[p.abroad.k].n} 생활을 마치고 돌아왔다.`); news(`${ABROAD[p.abroad.k].n}에서 돌아왔다`); p.abroad = null; W.cal = []; }
   if (p.coachOffers && absWeek() >= p.coachUntil) p.coachOffers = null;
+  if (p.traits.includes('illness')) { const was = sickAt(p.name, aw), now = sickAt(p.name); if (now !== was) { out.body = now ? 'sick' : 'fit'; log(now ? '몸이 다시 아파 오기 시작했다. 한동안 제 기량이 나오지 않는다.' : '긴 투병 끝에 몸을 회복했다.'); } }
   if (W.week === 20) natSelect();
   simReal();
   if (W.week === 47 && W.year % 2 === 0) { npcTitleMatch(); npcWTitleMatch(); }
@@ -5644,7 +5662,7 @@ function fighterMe(tc) {
   if (fxHas('slump')) boost -= 8;
   const st = JSON.parse(JSON.stringify(p.strat));
   const me0 = W.T?.ps?.[0];
-  return { tw: me0 ? me0.res.filter(v => v === 1).length : 0, tl: me0 ? me0.res.filter(v => v === 0).length : 0, defending: !!me0?.defending, name: p.name, rating: p.ratings[k], stats: p.stats, pers: p.pers, flags: f, strat: st, me: true, om: p.om, well: wellOf(p.om) || st.first, xpB: p.xp, boost, year: W.year, cond: { st: p.st / p.stMax * 100, mt: p.mt / p.mtMax * 100, sense: p.sense, form: p.cond } };
+  return { tw: me0 ? me0.res.filter(v => v === 1).length : 0, tl: me0 ? me0.res.filter(v => v === 0).length : 0, sick: sickNow(p.name, p.traits), defending: !!me0?.defending, name: p.name, rating: p.ratings[k], stats: p.stats, pers: p.pers, flags: f, strat: st, me: true, om: p.om, well: wellOf(p.om) || st.first, xpB: p.xp, boost, year: W.year, cond: { st: p.st / p.stMax * 100, mt: p.mt / p.mtMax * 100, sense: p.sense, form: p.cond } };
 }
 function fighterNpc(x) {
   const stats = x.stats || statsOf(x);
@@ -5652,7 +5670,7 @@ function fighterNpc(x) {
   // 같은 레이팅의 상대도 그만큼 대회 경험이 있다(내 경험 보너스는 상대보다 많이 둔 만큼만 이득)
   const xe = clamp(40 + (x.r - 1200) / 25, 30, 85);
   const cond = { st: 85, mt: 85, sense: 70 + Math.round(Math.random() * 25), form: pick([-1, 0, 0, 1, 1]) };
-  return { xpB: { real: xe, op: xe, mid: xe, end: xe }, cond, name: x.name, rating: x.r, stats, pers: x.pers, flags: (x.tr || []).map(id => traitOf(id)?.flag).filter(Boolean), strat: x.strat, om: x.strat.om || {}, well: x.strat.first, rival: !!x.rival, titled: !!x.title, real: !!x.real, tw: (x.res || []).filter(v => v === 1).length, tl: (x.res || []).filter(v => v === 0).length, defending: !!x.defending };
+  return { xpB: { real: xe, op: xe, mid: xe, end: xe }, cond, name: x.name, rating: x.r, stats, pers: x.pers, flags: (x.tr || []).map(id => traitOf(id)?.flag).filter(Boolean), strat: x.strat, om: x.strat.om || {}, well: x.strat.first, rival: !!x.rival, titled: !!x.title, real: !!x.real, tw: (x.res || []).filter(v => v === 1).length, tl: (x.res || []).filter(v => v === 0).length, sick: sickNow(x.name, x.tr), defending: !!x.defending };
 }
 // 세계·국내 선수 능력치: 레이팅이 평균을, 기풍·선수별 성향·나이가 모양을 정한다
 function hashN(str, i) { let h = 2166136261 ^ (i * 374761393); for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h >>> 0) % 10000) / 10000; }
@@ -5987,7 +6005,7 @@ function buildField(t) {
     while (ps.length < t.size) {
       let r = Math.round(t.avg + gauss() * (t.star >= 5 ? 110 : 150));
       r = Math.min(r, t.top || 9999);
-      const lg = r >= 2350 && Math.random() < (t.star >= 5 ? 0.6 : 0.35) ? shuffle(W.rank.wd.filter(x => Math.abs(x.r - r) < 120 && !used.has(x.name))).slice(0, 1)[0] : null;
+      const lg = r >= 2350 && Math.random() < (t.star >= 5 ? 0.6 : 0.35) ? shuffle(W.rank.wd.filter(x => Math.abs(x.r - r) < 120 && !used.has(x.name) && !resting(x, t.id))).slice(0, 1)[0] : null;
       if (lg) { used.add(lg.name); add(worldEntry(lg)); }
       else add({ name: uniqName(t, ps), r: Math.max(600, r), title: npcTitle(r) });
     }
@@ -7045,6 +7063,7 @@ function flushAch() { if (!W) return; if (W.newAch && W.newAch.length) SND.play(
 function weekToast(out) {
   if (!out || out.rent == null) return;
   const parts = [out.allow ? `부모님 용돈 +${out.allow}만원` : `생활비 -${out.rent}만원`]; if (out.coach) parts.push(`코치 -${out.coach}만원`); if (out.sponsor) parts.push(`후원 +${out.sponsor}만원`);
+  if (out.body) toast(out.body === 'sick' ? '몸이 다시 아파 왔어요' : '몸을 회복했어요', out.body === 'sick' ? '한 해쯤 모든 기량이 떨어져요' : '다시 제 기량이 나와요', out.body === 'sick' ? 'bad' : '');
   toast('이번 주 자금', `${parts.join(' · ')} · 남은 자금 ${money(W.p.money)}`, out.loan ? 'bad' : '');
 }
 function snapRes(fn) {
@@ -7091,6 +7110,9 @@ function boardHTML(fen, flip, last, arrows, wood, badge) {
 const bar = (v, max, c = 'var(--gold)') => `<div class="bar"><i style="width:${clamp(v / max * 100, 0, 100)}%;background:${c}"></i></div>`;
 const stars = n => `<span class="stars">${'★'.repeat(n)}</span>`;
 const diffBar = (avg) => { const n = clamp(Math.round((avg - 700) / 260), 1, 8); return `<span class="dbar">${[1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`; };
+// 투병 특성이 있는 선수의 지금 몸 상태
+const bodyLine = (name, tr) => { if (!tr.includes('illness')) return ''; const me = name === W.p.name, sick = sickAt(name), h = me ? '지금은' : '이 세계에서 지금은';
+  return `<div class="xs ${sick ? 'badc' : 'okc'}">${h} ${sick ? `아픈 시기예요. 기량이 떨어져 있고${me ? ', 한 해쯤 이어져요' : ' 대회도 절반쯤 쉬어요'}` : '건강한 시기예요'}.</div>`; };
 const trChips = arr => (arr || []).map(t => `<span class="chip tr">${esc(TRAITS.find(x => x.id === t)?.n || t)}</span>`).join(' ');
 const myTraitNames = () => W.p.traits;
 const condIcon = c => c >= 2 ? ICON.up2 : c === 1 ? ICON.up : c === -1 ? ICON.down : c <= -2 ? ICON.down2 : '';
@@ -7098,7 +7120,7 @@ const condIcon = c => c >= 2 ? ICON.up2 : c === 1 ? ICON.up : c === -1 ? ICON.do
 // ----- 상단 상태바 -----
 function hud() {
   const p = W.p, r = rep(), tl = titleOf(peak());
-  const fx = p.fx.map(f => `<span class="chip ${f.kind === 'good' ? 'ok' : 'bad'}" title="${esc(f.d)}">${esc(f.n)} ${f.w}주</span>`).join('');
+  const fx = p.fx.map(f => `<span class="chip ${f.kind === 'good' ? 'ok' : 'bad'}" title="${esc(f.d)}">${esc(f.n)} ${f.w}주</span>`).join('') + (sickNow(p.name, p.traits) ? '<span class="chip bad">아픈 시기</span>' : '');
   return `<div class="hud"><div class="row sp nw"><div style="min-width:0"><div class="row nw" style="gap:8px"><span class="rt">${r}</span><b class="sm" style="white-space:nowrap">${classOf(r)}</b>${tl ? `<span class="chip g">${tl}</span>` : ''}</div>
     <div class="xs mute ell">${NAT_N[p.nat || 'KOR']} · 래피드 ${p.ratings.r} · 블리츠 ${p.ratings.b} · ${p.age}세 · ${W.year}년 ${W.week}주차${p.abroad ? ` · <span class="gold">${ABROAD[p.abroad.k].n} 체류 중</span>` : ''}</div></div>
     <div class="row nw"><button class="ib" data-a="snd" aria-label="${SND.on ? '소리 끄기' : '소리 켜기'}" style="font-size:16px">${SND.on ? '🔊' : '🔇'}</button><button class="ib" data-a="info" aria-label="선수 정보">${ICON.user}</button><button class="ib" data-a="home" aria-label="메인">${ICON.home}</button></div></div>
@@ -7129,7 +7151,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.48</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.49</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', ment: '#ff9db0', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -7212,7 +7234,7 @@ function infoBody() {
     <div class="p2" style="margin-top:8px"><div class="row sp sm"><span class="mute">유명세 <b class="gold">${ft[1]}</b></span><b>${Math.round(p.fame)}${nf ? ` / ${nf[0]}` : ''}</b></div>${bar(p.fame - ft[0], (nf ? nf[0] : p.fame + 1) - ft[0])}${nf ? `<div class="xs mute">다음 단계: ${nf[1]}</div>` : ''}</div>
     <div class="grid g3" style="margin-top:8px"><div class="tile"><div class="xs mute">현재</div><b class="big" style="font-size:22px">${rep()}</b></div><div class="tile"><div class="xs mute">최고</div><b class="big gold" style="font-size:22px">${peak()}</b></div><div class="tile"><div class="xs mute">전적</div><b><span class="okc">${W.rec.g.w}승</span> ${W.rec.g.d}무 <span class="badc">${W.rec.g.l}패</span></b></div></div>
     <div class="xs mute" style="margin-top:10px">특성</div><div class="row">${p.traits.map(id => { const t = traitOf(id); return `<span class="chip" style="color:${KCOL[t.k]}" title="${esc(t.d)}">${t.n}</span>`; }).join('')}</div>
-    <div class="xs mute" style="margin-top:4px">${p.traits.map(id => `${traitOf(id).n}: ${traitOf(id).d}`).join('<br>')}</div>
+    <div class="xs mute" style="margin-top:4px">${p.traits.map(id => `${traitOf(id).n}: ${traitOf(id).d}`).join('<br>')}</div>${bodyLine(p.name, p.traits)}
     <div class="row sp sm" style="margin-top:8px"><span class="mute">코치</span><b>${p.coach ? `${esc(p.coach.name)} ${p.coach.r}` : '없음'}</b></div></div>
   <div class="panel"><div class="row sp" style="margin-bottom:10px"><b>종합 능력</b><span><b class="big gold" style="font-size:26px">${f1(ov)}</b><span class="xs mute"> / 100</span> <span class="xs b ${trend[1]}">기량 ${trend[0]}</span></span></div>${statBlock(S)}</div>
   <div class="grid g2">
@@ -7328,7 +7350,7 @@ function pcardHtml(x) {
   const tr = npcTraits(x).map(traitOf).filter(Boolean);
   return `<div class="row sp nw"><div style="min-width:0"><div class="xs mute">${x.titleN ? x.titleN + ' · ' : ''}${NAT_N[x.nat] || x.nat || (x.ent ? '대회 참가 선수' : NAT_N[myNat()])}${x.age ? ` · ${x.age}세` : ''}</div><h3 style="font-size:22px" class="ell">${x.name === W.rank.champ ? '👑 ' : ''}${esc(x.name)}</h3></div><div style="text-align:right"><b class="big gold" style="font-size:26px">${x.r}</b>${x.best ? `<div class="xs mute">최고 레이팅 ${x.best}</div>` : ''}</div></div>${x.alum ? `<div class="xs okc" style="margin-top:4px">내 선수 출신 · 다른 슬롯에서 은퇴한 내 선수가 특성과, 커리어 최고 능력치만큼의 잠재력을 지닌 채 이 세계에 새로 태어났어요</div>` : ''}${x.legend ? `<div class="xs gold" style="margin-top:4px">레전드 유망주 · 실존 레전드의 이름과 기풍을 가졌지만, 이 세계에서는 과거가 없어요</div>` : ''}
   <div class="row" style="gap:6px;margin:8px 0">${(() => { const sw = (x.real || x.style ? legendStrat(x) : npcStrat(x.r)).w, nm = (k, v) => STRAT[k].o.find(o => o[0] === v)?.[1]; return `<span class="chip">${nm('style', sw.style)}</span>${sw.trade !== 'bal' ? `<span class="chip">맞교환 ${nm('trade', sw.trade)}</span>` : ''}${sw.draw !== 'bal' ? `<span class="chip">무승부 ${nm('draw', sw.draw)}</span>` : ''}${sw.minor !== 'bal' ? `<span class="chip">${nm('minor', sw.minor)}</span>` : ''}`; })()}${tr.map(t => `<span class="chip tr">${esc(t.n)}</span>`).join('')}</div>
-  ${tr.length ? `<div class="grid" style="gap:4px;margin:-2px 0 8px">${tr.map(t => `<div class="xs mute"><b style="color:${KCOL[t.k]}">${t.n}</b> ${esc(t.d)}</div>`).join('')}</div>` : ''}
+  ${tr.length ? `<div class="grid" style="gap:4px;margin:-2px 0 8px">${tr.map(t => `<div class="xs mute"><b style="color:${KCOL[t.k]}">${t.n}</b> ${esc(t.d)}</div>`).join('')}${bodyLine(x.name, tr.map(t => t.id))}</div>` : ''}
   ${(() => { if (x.ent) return ''; const age = x.age ?? (x.me ? W.p.age : 30), v = potView(potOf(x), age, x.real && !!EVAL[x.name], x.krReal); return `<div class="p2 row sp sm" style="margin-bottom:8px"><span>잠재력</span><span><b class="gold">${v.t}</b>${v.note ? ` <span class="xs mute">${v.note}</span>` : ''}</span></div>${x.type || x.me ? `<div class="p2 row sp sm" style="margin:-2px 0 8px"><span>성장 유형</span><span>${age >= 20 ? `<b class="gold">${gt(x.me ? W.p.gtype : x.type).n}</b>` : '<b class="gold">?</b> <span class="xs mute">20세에 공개</span>'}</span></div>` : ''}`; })()}
   ${(() => { const a = x.real && LEGEND_BY[x.name]?.adapt; return a ? `<div class="p2 xs" style="margin-bottom:8px"><b class="${a[0] < 1 ? 'badc' : 'okc'}">현대 훈련 적응도 ${a[0] < 1 ? '낮음' : '높음'}</b> · ${esc(a[1])}</div>` : ''; })()}
   ${(() => { const ref = refStats(x), row = s => { const d = Math.round(S[s]) - Math.round(ref.S[s]); return `<div class="row sp sm nw"><span>${s}</span><span><b>${Math.round(S[s])}</b> <span class="xs ${d > 0 ? 'okc' : d < 0 ? 'badc' : 'mute'}" style="display:inline-block;min-width:2em;text-align:right">${d > 0 ? '+' : ''}${d}</span></span></div>`; };
@@ -7555,7 +7577,7 @@ V.round = () => {
   const pairs = `<div class="panel"><div class="row sp"><b>대진</b><div class="row" style="gap:4px">${T.round > 1 ? `<button class="fbtn" data-a="prv" data-v="${Math.max(1, rTabs - 1)}">◀</button>` : ''}<b class="sm">${rTabs}R</b>${rTabs < T.round ? `<button class="fbtn" data-a="prv" data-v="${rTabs + 1}">▶</button>` : ''}</div></div>${rTabs === T.round ? `<div class="scroll" style="max-height:260px"><table>${T.pair.map((x, i) => { const a = T.ps[x.w], b = x.b === null ? null : T.ps[x.b]; return `<tr class="${a.me || b?.me ? 'me' : ''}"><td class="mute">${i + 1}</td><td>${esc(a.name)} <span class="mute">${a.sc}</span></td><td class="mute">-</td><td>${b ? `<span class="mute">${b.sc}</span> ${esc(b.name)}` : '부전승'}</td><td>${b && !a.me && !b.me ? (watchedRes(i) !== undefined ? `<span class="xs gold">${watchedRes(i) === 1 ? '1-0' : watchedRes(i) === 0 ? '0-1' : '½-½'}</span>` : `<button class="fbtn" style="padding:2px 8px" data-a="watchB" data-v="${i}" aria-label="관람">관람</button>`) : ''}</td></tr>`; }).join('')}</table></div><div class="xs mute" style="margin-top:4px">다른 판을 관람하면 그 결과가 이번 라운드에 그대로 반영돼요.</div>` : `<div class="sm" style="margin-top:6px">${(() => { const g = T.games.find(g => g.round === rTabs); return g ? `${g.white ? '백' : '흑'} · ${esc(g.opp)} ${g.oppR} · <b class="${g.mine === 1 ? 'okc' : g.mine === 0 ? 'badc' : ''}">${g.mine === 1 ? '승' : g.mine === 0 ? '패' : '무'}</b> · ${esc(g.reason)} · ${sign(g.d)}` : '부전승'; })()}</div>`}</div>`;
   if (pr.b === null) return `${head}<div class="panel" style="text-align:center">홀수 인원이라 이번 라운드는 <b class="gold">부전승</b>. 1점.</div><button class="btn go w" data-a="bye">다음</button><div class="panel">${standingsTable(st)}</div>${pairs}</div>`;
   const white = pr.w === 0, opp = T.ps[white ? pr.b : pr.w];
-  const side = (nm, r, tr, w, tl, extra) => `<div style="text-align:center;min-width:0"><span class="chip" style="${w ? 'background:#fff;color:#111' : 'background:#111;color:#fff'}">${w ? '백' : '흑'}</span><div class="b ell" style="font-size:17px;margin-top:6px">${tl ? `<span class="chip tr">${tl}</span> ` : ''}${esc(nm)}</div><div style="margin:4px 0">${trChips(tr)}</div><div class="big gold" style="font-size:24px">${r}</div>${extra || ''}</div>`;
+  const side = (nm, r, tr, w, tl, extra) => `<div style="text-align:center;min-width:0"><span class="chip" style="${w ? 'background:#fff;color:#111' : 'background:#111;color:#fff'}">${w ? '백' : '흑'}</span><div class="b ell" style="font-size:17px;margin-top:6px">${tl ? `<span class="chip tr">${tl}</span> ` : ''}${esc(nm)}</div><div style="margin:4px 0">${trChips(tr)}${sickNow(nm, tr) ? ' <span class="chip bad">아픈 시기</span>' : ''}</div><div class="big gold" style="font-size:24px">${r}</div>${extra || ''}</div>`;
   const ex = EXP(W.p.ratings[T.k], opp.r), K = kFactor(T.k);
   return `${head}<div class="panel"><div class="grid" style="grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center">${side(W.p.name, W.p.ratings[T.k], myTraitNames(), white, titleOf(peak()))}<b class="mute">VS</b>${side(opp.name, opp.r, opp.tr, !white, opp.title, `<div class="xs mute">${opp.real ? `${NAT_N[opp.nat] || opp.nat || ''}${opp.cat !== 'A' && catName(opp) ? ` · <span class="gold">${catName(opp)}</span>` : ''}` : opp.pers || ''}${opp.name === W.rank.champ ? ' · 👑 세계 챔피언' : ''}${W.p.met[opp.name] ? ' · 전에 만남' : ''}</div><button class="chip" style="margin-top:8px;cursor:pointer" data-a="pcard" data-v="${esc(opp.name)}">능력치 보기</button>`)}</div>
     ${QUOTES[opp.name] && !PAST(opp.name) ? (() => { const [q, src] = QUOTES[opp.name][T.round % QUOTES[opp.name].length]; return `<div class="p2 sm" style="margin-top:10px;border-left:3px solid var(--gold)">“${esc(q)}”<div class="xs mute">${esc(opp.name)} · ${esc(src)}</div></div>`; })() : ''}
