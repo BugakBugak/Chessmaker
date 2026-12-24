@@ -4455,7 +4455,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   st0.first = reps.find(id => repById(id).cat === 'w'); st0.vsE4 = reps.find(id => repById(id).cat === 'e4'); st0.vsD4 = reps.find(id => repById(id).cat === 'd4'); st0.vsC4 = 'rsic';
   if (traits.includes('london')) st0.first = 'london';
   W = {
-    v: 24, year: 1, week: 1, ended: false, endReason: null,
+    v: 25, year: 1, week: 1, ended: false, endReason: null,
     p: {
       pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : drawPot(), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: START_AGE, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
@@ -4531,20 +4531,20 @@ function womenList() { return W.rank.wd.filter(isF).sort((a, b) => b.r - a.r); }
 function femName(nat) { return natName(nat || natPick(), 'F'); }
 // 나이별로 앞으로 더 자랄 여지(레이팅 환산 평균). 이미 정상급이면 여지가 줄고, 판마다 실제로 얼마나 클지는 다르다
 // 평가표의 전성기 기량은 '현대에 태어나 미취학 때부터 현대식으로 배워 각자 전성기 나이에 이른 때'의 기대값이다.
-// 아직 크는 현역은 지금 실력에서 출발해, 이번 세계에서 실제로 닿을 전성기가 그 기대값 둘레에서 판마다 정해진다(남은 성장이 클수록 폭이 넓다)
+// 아직 크는 현역은 지금 실력에서 출발하고, 평가표의 기량(잠재 기량)이 최대치다. 대개 그 근처까지 크지만 넘지는 못하고, 가끔은 중간에 멈춘다
 const primeAge = L => { const a = L.peakAge || 27; return (ERA[L.name] || 2000) < 1990 ? clamp(Math.round(0.35 * a + 0.65 * 27), 21, 34) : a; };   // 옛 레전드의 전성기 나이도 현대식으로 자랐을 때로 옮긴다
 function mkWorld(x) {
   const a = ACT[x.name], w = { ...x, g: x.cat === 'W' ? 'F' : (x.g || 'M') };
   delete w.recPeak; delete w.recHigh;
   if (a) {
     w.age = 2026 - a.b; w.act = a.act ?? (w.age >= 45 ? 0.5 : 1);
-    // 아직 크는 나이(25살 이하)의 현역도 성장 유형이 판마다 무작위로 정해진다. 선행형이면 이미 많이 여문 상태라 남은 폭이 작다
+    // 아직 크는 나이(25살 이하)의 현역도 성장 유형이 판마다 무작위로 정해진다. 유형은 크는 시기만 바꾸고 최대치는 같다
     if (w.age < 26) { w.type = rollType(); w.peakAge = Math.max(typePeak(w.type), w.age + (w.type === 'early' ? 1 : 2)); } else w.peakAge = Math.min(w.age, 28);
     if (w.age < 27) {
-      const now = a.n + a.adj, left = Math.max(0, x.peak - now), gm = { early: w.age >= 21 ? 0.7 : 0.8, steady: 1.05, late: 1.2 }[w.type] || 1;
-      const goal = Math.max(now, now + left * gm + gauss() * clamp(8 + left * 0.35, 8, 40)); w.dv = r1((goal - x.peak) / 27);
+      const now = a.n + a.adj, left = Math.max(0, x.peak - now), u = Math.random() < 0.1 ? rnd(0.15, 0.6) : Math.max(0.5, 1 - Math.abs(gauss()) * 0.15);
+      w.dv = left ? r1(Math.min(0, -left * (1 - u) / 27)) : 0;
     }
-    syncPeak(w); w.pot = r1(ratingPot(w.peak)); w.capPeak = w.peak;
+    syncPeak(w); w.pot = r1(ratingPot(x.peak)); w.capPeak = x.peak; w.peak = Math.min(w.peak, x.peak);
     w.a0 = w.age; w.s0 = Math.min(w.peak, a.n + a.adj); w.r = a.n; w.base = ageCurve(w); w.best = a.v ? a.h : Math.max(a.h, a.n);
   } else {
     w.age = x.peakAge ?? ri(25, 31); if (!w.peakAge) w.peakAge = w.age;
@@ -4610,9 +4610,9 @@ function prospect() {
   }
   return null;
 }
-function setPros(x) { x.born = (W?.year || 1) - x.age; x.base = protoCurve(x) + (x.fm || 0); x.r = Math.round(x.base + rnd(-20, 20)); x.titleN = x.r >= 2500 ? 'GM' : x.r >= 2400 ? 'IM' : x.r >= 2300 ? 'FM' : ''; }
+function setPros(x) { x.born = (W?.year || 1) - x.age; x.base = Math.min(x.capPeak || 9999, protoCurve(x) + (x.fm || 0)); x.r = Math.round(x.base + rnd(-20, 20)); x.titleN = x.r >= 2500 ? 'GM' : x.r >= 2400 ? 'IM' : x.r >= 2300 ? 'FM' : ''; }
 // 해마다: 실력(base)만 자란다. 레이팅은 그해 둔 대국 결과로 따라온다
-function growPros(x) { x.base = protoCurve(x) + (x.fm || 0); x.titleN = x.r >= 2500 ? 'GM' : x.r >= 2400 ? 'IM' : x.r >= 2300 ? 'FM' : x.titleN || ''; }
+function growPros(x) { x.base = Math.min(x.capPeak || 9999, protoCurve(x) + (x.fm || 0)); x.titleN = x.r >= 2500 ? 'GM' : x.r >= 2400 ? 'IM' : x.r >= 2300 ? 'FM' : x.titleN || ''; }
 const PROS_PER_YEAR = 27;
 // 과거 레전드를 유망주로: 실제 기량 근처에서 클 그릇(잠재력)과 실현 정도, 전성기 나이가 판마다 조금씩 다르다
 function legendProspect(L) {
@@ -4739,7 +4739,7 @@ function driftRankings(year) {
       // 실력은 고정이 아니다: 해마다 몸 상태·의욕 같은 기복이 쌓이고, 전성기 전에는 도달점도 조금씩 흔들린다
       x.age++; x.fm = (x.fm || 0) * 0.6 + gauss() * 14; if (x.age >= 45 && x.act > 0.3) x.act = r1(x.act * 0.95 * 10) / 10;
       if (x.curve !== 'p' && x.age < x.peakAge && !x.real) bumpPeak(x, Math.min(potRating(potOf(x)), Math.round(x.peak + gauss() * 10)));
-      x.base = (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + x.fm;
+      x.base = Math.min(x.capPeak || 9999, (x.curve === 'p' ? protoCurve(x) : ageCurve(x)) + x.fm);   // 실존 선수는 그해 컨디션이 좋아도 평가된 최대 기량을 넘지 않는다
       const p = x.age >= 45 ? (x.age - 43) * 0.02 : 0, low = x.age >= 38 && x.r < (isF(x) ? 2280 : 2440);
       if (x.age >= 74 || Math.random() < p || (low && Math.random() < 0.5)) out.push(x);
     }
@@ -5764,6 +5764,14 @@ function migrate(w) {
     }
     for (const x of [...(w.rank?.wd || []), ...(w.rank?.pp || [])]) if (x.peak && !(x.real && EVAL[x.name])) { const o = x.peak; syncPeak(x); if (x.base != null) x.base += x.peak - o; }
     w.v = 24;
+  }
+  if (w.v < 25) {   // v0.46: 아직 크는 현역의 최대치를 평가된 잠재 기량으로 고정
+    for (const x of [...(w.rank?.wd || []), ...(w.rank?.pp || [])]) {
+      const L = LEGEND_BY[x.name]; if (!x.real || !EVAL[x.name] || !L || x.alum) continue;
+      x.capPeak = L.peak; x.pot = r1(ratingPot(L.peak)); if (x.peak > L.peak) { x.dv = Math.min(0, x.dv || 0); syncPeak(x); x.peak = Math.min(x.peak, L.peak); }
+      if (x.base != null) x.base = Math.min(x.base, L.peak);
+    }
+    w.v = 25;
   }
   return w;
 }
@@ -6976,7 +6984,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.45</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.46</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', ment: '#ff9db0', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
@@ -7119,11 +7127,11 @@ const primeList = () => _PR ||= LEGENDS.map(L => { const S = peakStats({ ...L, r
 function primeHtml() {
   const P = primeList(), sel = (UI.tmp.pr || []).map(n => P.find(x => x.L.name === n)).filter(Boolean), g = UI.tmp.pg || 'all', L = P.filter(x => g === 'all' || (g === 'w' ? x.f : PAST(x.L.name) === (g === 'old')));
   const ar = (x, a) => Math.round(a.s.reduce((t, s) => t + x.S[s], 0) / a.s.length), two = sel.length === 2 ? sel : null, e = two ? 1 / (1 + Math.pow(10, (two[1].r - two[0].r) / 400)) : 0;
-  return `<div class="panel xs mute">모두 현대에 태어나 미취학 때부터 현대식으로 배우고, 각자 전성기 나이에 이르렀다고 보고 매긴 기량이에요. 아직 크는 선수는 전성기 예상치예요. 두 명을 누르면 비교할 수 있어요. 게임용 추정이에요.</div>
+  return `<div class="panel xs mute">모두 현대에 태어나 미취학 때부터 현대식으로 배우고, 각자 전성기 나이에 이르렀다고 보고 매긴 기량이에요. 아직 크는 선수는 지금 기량에서 시작하고, 여기 적힌 수치가 다 컸을 때의 최대치예요. 두 명을 누르면 비교할 수 있어요. 게임용 추정이에요.</div>
   ${two ? `<div class="panel"><div class="row sp nw"><b class="ell">${esc(two[0].L.name)}</b><span class="xs mute">전성기 기량</span><b class="ell" style="text-align:right">${esc(two[1].L.name)}</b></div><div class="row sp"><b class="gold">${two[0].r}</b><span class="xs mute">10판 예상 ${(e * 10).toFixed(1)} : ${(10 - e * 10).toFixed(1)}</span><b class="gold">${two[1].r}</b></div>
   ${AREAS.map(a => { const [p, q] = two.map(x => ar(x, a)); return `<div class="row sp sm" style="margin-top:4px"><b class="${p > q ? 'okc' : ''}">${p}</b><span class="xs mute">${a.n}</span><b class="${q > p ? 'okc' : ''}">${q}</b></div>`; }).join('')}</div>` : ''}
   <div class="spd">${[['all', '전체'], ['now', '현역'], ['old', '레전드'], ['w', '여자']].map(([v, n]) => `<button class="${g === v ? 'on' : ''}" data-a="pg" data-v="${v}">${n}</button>`).join('')}</div>
-  <div class="panel"><div class="scroll" style="max-height:560px"><table><tr><th>#</th><th>선수</th><th>전성기 기량</th></tr>${L.map(x => `<tr class="${sel.includes(x) ? 'me' : 'tap'}" data-a="prSel" data-v="${esc(x.L.name)}"><td class="mute">${x.i}</td><td>${esc(x.L.name)}${x.L.adapt ? ` <span class="xs ${x.L.adapt[0] < 1 ? 'badc' : 'okc'}">적응 ${x.L.adapt[0] < 1 ? '낮음' : '높음'}</span>` : ''}${ACT[x.L.name] && ACT[x.L.name].b >= 2000 ? ' <span class="xs mute">예상</span>' : ''}</td><td class="num">${x.r}</td></tr>`).join('')}</table></div></div>`;
+  <div class="panel"><div class="scroll" style="max-height:560px"><table><tr><th>#</th><th>선수</th><th>전성기 기량</th></tr>${L.map(x => `<tr class="${sel.includes(x) ? 'me' : 'tap'}" data-a="prSel" data-v="${esc(x.L.name)}"><td class="mute">${x.i}</td><td>${esc(x.L.name)}${x.L.adapt ? ` <span class="xs ${x.L.adapt[0] < 1 ? 'badc' : 'okc'}">적응 ${x.L.adapt[0] < 1 ? '낮음' : '높음'}</span>` : ''}${ACT[x.L.name] && ACT[x.L.name].b >= 2000 ? ' <span class="xs mute">최대</span>' : ''}</td><td class="num">${x.r}</td></tr>`).join('')}</table></div></div>`;
 }
 V.hall = () => {
   const H = hallOf(), k = UI.tmp.hk || 'champ', rowsReal = (L, t) => `<div class="panel"><b class="sm gold">${t}</b><table style="margin-top:6px">${L.slice().reverse().map(([y, n, m]) => `<tr><td class="mute num" style="white-space:nowrap">${y}</td><td>${esc(n)}${m ? `<div class="xs mute">${esc(m)}</div>` : ''}</td></tr>`).join('')}</table></div>`;
@@ -7194,7 +7202,7 @@ V.rank = () => {
   <div class="panel"><div class="scroll" style="max-height:560px"><table><tr><th>#</th><th>선수</th><th>나이</th><th>능력</th><th>레이팅</th></tr>${show.map((x, i) => `<tr class="${x.me ? 'me' : 'tap'}" ${x.me ? '' : `data-a="pcard" data-v="${esc(x.name)}"`}><td class="mute">${i + 1}</td><td>${x.name === W.rank.champ || (k === 'wm' && x.name === W.rank.wchamp) ? '👑 ' : ''}${(x.titleN || x.t) && !x.me ? `<span class="chip tr">${x.titleN || x.t}</span> ` : ''}${esc(x.name)}${x.nat ? ` <span class="xs mute">${NAT_N[x.nat] || x.nat}</span>` : ''}${x.alum ? ' <span class="chip ok" style="font-size:11px;padding:0 6px">내 선수 출신</span>' : x.legend ? ' <span class="chip g" style="font-size:11px;padding:0 6px">레전드 유망주</span>' : x.cat && x.cat !== 'A' && x.cat !== 'N' ? ` <span class="chip ${x.cat === 'C' ? 'g' : ''}" style="font-size:11px;padding:0 6px">${x.cat === 'C' ? '챔피언 출신' : CAT_N[x.cat]}</span>` : ''}${x.rookie ? ' <span class="chip ok" style="font-size:11px;padding:0 6px">신예</span>' : ''}</td><td class="num mute">${x.age ?? W.p.age}</td><td class="num b">${(() => { const t = x.me ? null : formTag(x); return `${(x.me ? myLv(W.p.stats) : levelOf(x.base ?? x.r)).toFixed(1)}${t ? `<span class="xs ${t[1]}">${t[0]}</span>` : ''}`; })()}</td><td class="num gold">${x.r}</td></tr>`).join('')}</table></div></div>
   ${k === 'wd' && ret.length ? `<div class="panel sm"><b>최근 은퇴</b>${ret.map(x => `<div class="xs mute">${x.y}년 · ${esc(x.name)} (${x.age}세)</div>`).join('')}</div>` : ''}
   <div class="xs mute">능력은 대국에 쓰이는 능력치의 평균이고, 레이팅은 대국으로 쌓은 점수예요. ▲는 점수보다 실력이 위, ▼는 예전에 쌓은 점수가 실력보다 위라는 뜻이에요. 이름을 누르면 능력치가 나와요.</div>
-  <div class="xs mute">능력치는 게임용 해석이에요. 모든 실존 선수를 현대에 태어나 미취학 때부터 현대식으로 배운 경우로 놓고, 각자 전성기 기량을 매겼어요. 실제 대국 38만 판의 승패, 대국 분석, 공식 레이팅을 함께 봤어요. 현역의 지금 실력은 2026년 12월 기준이고, 막 크는 선수가 어디까지 클지는 판마다 달라요. 모두 게임용 해석이에요.</div>
+  <div class="xs mute">능력치는 게임용 해석이에요. 모든 실존 선수를 현대에 태어나 미취학 때부터 현대식으로 배운 경우로 놓고, 각자 전성기 기량을 매겼어요. 실제 대국 38만 판의 승패, 대국 분석, 공식 레이팅을 함께 봤어요. 현역의 지금 실력은 2026년 12월 기준이고, 막 크는 선수는 지금 실력에서 시작해 정해진 잠재 기량까지만 커요. 거기에 얼마나 가까이 가는지는 판마다 달라요. 모두 게임용 해석이에요.</div>
   <button class="btn w" data-a="home">돌아가기</button></div>`;
 };
 // ----- 사건 -----
