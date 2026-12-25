@@ -1926,6 +1926,7 @@ const TRAITS = [
   { id: 'bully', n: '약자멸시', k: 'ment', fx: { weak: 10, over: -10 } },
   { id: 'bigstage', n: '큰 무대 체질', k: 'ment', fx: { big: 7, small: -7 } },
   { id: 'spurt', n: '막판 스퍼트', k: 'ment', fx: { last: 8, first: -8 } },
+  { id: 'fade', n: '뒷심 부족', k: 'ment', fx: { first: 8, last: -8 } },
   { id: 'revenge', n: '설욕', k: 'ment', fx: { rev: 10, gloat: -7 } },
   { id: 'fragile', n: '유리 멘탈', k: 'ment', fx: { clean: 4, broke: -8 } },
   // 실제로 아팠던 해의 성적은 앞뒤 해보다 평균 70점쯤 낮았다. 2700점에서 -8%와 +2%의 차이가 79점이고, 5년에 1년이라 평균은 0이다
@@ -2526,37 +2527,67 @@ const LEG_PROF = {
   '알렉산드라 코스테니우크': { '투지': 8 }
 };
 
-// 특성: 널리 알려진 기풍과 대국 습관을 게임 특성으로 옮긴 것(게임용 해석). 약점도 그 선수의 개성이라 실제로 그런 모습을 보였으면 붙인다.
-// 멘탈 특성의 근거: 널리 알려진 모습(네폼니아치·이반추크 멘헤라, 코르치노이 욕심쟁이, 마셜 약자멸시), 또는 실제 클래시컬 기보의 결과에서
-// 우연을 걷어내고도 80% 이상 뚜렷한 버릇(약한 상대에 강한 라르센, 강한 상대에 강한 스파스키, 진 상대에게 갚는 브론슈테인 등).
-// 투병: 병이 선수 생활에 실제로 영향을 준 기록이 있는 사람(본인 발언이나 전기로 확인). 딩 리런 우울증, 탈 신장병, 크람니크 강직성 척추염, 루빈스타인 정신 질환, 필즈버리·주커토르트 지병, 왕하오 소화기 질환.
-// 말년에만 아팠던 카파블랑카·슈타이니츠, 체스를 그만둔 뒤 아팠던 모피는 커리어 내내 붙는 특성으로 두지 않는다
+// 특성: 해당하는 것은 약점이든 강점이든 가리지 않고 모두 붙인다(게임용 해석). 근거는 둘이다.
+// 1) 실제 기보 25만 판을 재생해 같은 시대 선수들과 비교한 버릇. 결과와 실력 차의 영향을 뺐고, 판 수가 적으면 평균 쪽으로 당겼다(tools/analysis/traits).
+//    희생·킹 공격·폰 전진·폰 욕심·수비 배치·킹 이동·초반과 그 뒤·불리할 때와 유리할 때·속기 성적·비숍 한 쌍·퀸 교환·난전·상대 실력 차·대회 초반과 막판·설욕·오프닝 인기도와 반복·흑과 백의 차이
+// 2) 널리 알려진 모습. 멘헤라: 네폼니아치·이반추크·딩 리런(2024 노르웨이 체스 4연패)·코르치노이·피셔·피로우자·모로제비치·조바바. 큰 무대 체질: 세계 선수권·월드컵 우승자 가운데 큰 대회에서 이름을 올린 선수.
+//    투병: 우울증(딩 리런), 신장병(탈), 강직성 척추염(크람니크), 정신 질환(루빈스타인·슈타이니츠·모피), 지병(필즈버리·주커토르트·왕하오), 고혈압(카파블랑카), 술 문제(알레힌)
+// 서로 정반대인 특성만 함께 두지 않는다(TR_NEVER). 그때는 기록이 더 뚜렷한 쪽을 남긴다
 const LEG_TRAITS = {
   // 세계 챔피언
-  '빌헬름 슈타이니츠': ['wall', 'bishops'], '에마누엘 라스커': ['fighter', 'spurt'], '호세 라울 카파블랑카': ['classic', 'noqueen'], '알렉산드르 알레힌': ['sac', 'brawler'], '막스 에이버': ['classic', 'revenge'],
-  '미하일 보트비닉': ['classic', 'deliberate'], '바실리 스미슬로프': ['noqueen', 'bishops', 'underdog'], '미하일 탈': ['sac', 'kinghunt', 'illness'], '티그란 페트로시안': ['wall', 'crisis'], '보리스 스파스키': ['gambit', 'brawler', 'underdog'],
-  '바비 피셔': ['onewell', 'bishops'], '아나톨리 카르포프': ['wall', 'closer'], '가리 카스파로프': ['sac', 'kinghunt'], '블라디미르 크람니크': ['classic', 'noqueen', 'illness'], '비스와나탄 아난드': ['speedy'],
-  '매그너스 칼슨': ['closer', 'noqueen'], '딩 리런': ['wall', 'illness'], '구케시 도마라주': ['fighter'], '자보키르 신다로프': ['bigstage'],
-  '알렉산드르 할리프만': ['classic'], '루슬란 포노마료프': ['fighter'], '루스탐 카심잔노프': ['underdog'], '베셀린 토팔로프': ['sac', 'fighter'],
+  '빌헬름 슈타이니츠': ['greedy', 'wall', 'bishops', 'illness'], '에마누엘 라스커': ['slow', 'fighter', 'bigstage', 'spurt'], '호세 라울 카파블랑카': ['closer', 'speedy', 'noqueen', 'illness', 'classic'],
+  '알렉산드르 알레힌': ['sac', 'kinghunt', 'brawler', 'illness', 'blackjack'], '막스 에이버': ['kinghunt', 'revenge', 'classic'], '미하일 보트비닉': ['crisis', 'deliberate', 'revenge', 'classic'],
+  '바실리 스미슬로프': ['wall', 'bishops', 'noqueen', 'underdog', 'spurt'], '미하일 탈': ['sac', 'kinghunt', 'speedy', 'brawler', 'illness'], '티그란 페트로시안': ['sac', 'wall', 'crisis', 'speedy', 'chameleon'],
+  '보리스 스파스키': ['wall', 'underdog', 'bigstage', 'spurt', 'gambit'], '바비 피셔': ['kinghunt', 'pstorm', 'greedy', 'closer', 'speedy', 'bishops', 'menhera', 'classic', 'onewell'],
+  '아나톨리 카르포프': ['wall', 'crisis', 'closer', 'spurt', 'classic'], '가리 카스파로프': ['sac', 'kinghunt', 'closer', 'brawler', 'classic'], '블라디미르 크람니크': ['noqueen', 'underdog', 'illness', 'classic'],
+  '비스와나탄 아난드': ['wall', 'speedy', 'underdog', 'classic', 'onewell'], '매그너스 칼슨': ['fighter', 'closer', 'speedy', 'noqueen', 'bigstage', 'chameleon'], '딩 리런': ['wall', 'menhera', 'illness', 'classic'],
+  '구케시 도마라주': ['fighter', 'deliberate', 'brawler', 'bigstage'], '자보키르 신다로프': ['bigstage'], '알렉산드르 할리프만': ['wall', 'deliberate', 'bigstage', 'classic'], '루슬란 포노마료프': ['fighter', 'bigstage'],
+  '루스탐 카심잔노프': ['underdog', 'bigstage', 'classic'], '베셀린 토팔로프': ['sac', 'pstorm', 'crisis', 'fighter', 'brawler', 'classic'],
   // 레전드
-  '폴 모피': ['sac', 'gambit'], '아돌프 안데르센': ['gambit', 'kinghunt'], '요하네스 주커토르트': ['sac', 'illness'], '미하일 치고린': ['rebel', 'gambit'], '지그베르트 타라시': ['classic', 'bishops'], '해리 필즈버리': ['kinghunt', 'revenge', 'illness'],
-  '카를 슐레히터': ['wall'], '아키바 루빈스타인': ['classic', 'noqueen', 'illness'], '프랭크 마셜': ['gambit', 'sac', 'bully'], '아론 님조비치': ['rebel', 'wall'], '리하르트 레티': ['rebel'], '게자 마로치': ['wall'],
-  '파울 케레스': ['gambit'], '다비드 브론슈테인': ['rebel', 'gambit', 'revenge'], '새뮤얼 레셰프스키': ['scramble'], '루벤 파인': ['classic'], '에핌 겔레르': ['classic', 'kinghunt'], '이사크 볼레슬랍스키': ['blackjack'],
-  '미겔 나이도르프': ['brawler'], '빅토르 코르치노이': ['fighter', 'greedy'], '벤트 라르센': ['rebel', 'pstorm', 'bully'], '라요시 포르티시': ['classic', 'deliberate'], '얀 팀만': ['chameleon'], '레프 폴루가옙스키': ['classic'],
-  '바실 이반추크': ['chameleon', 'menhera'], '보리스 겔판드': ['classic'], '페테르 레코': ['wall'], '가타 캄스키': ['london', 'fighter', 'underdog'], '피터 스비들러': ['blackjack'], '마이클 애덤스': ['bishops'], '알렉세이 시로프': ['sac', 'brawler'],
-  '알렉산드르 모로제비치': ['rebel', 'brawler'], '나이절 쇼트': ['gambit'], '세르게이 카랴킨': ['wall', 'fighter'],
+  '폴 모피': ['sac', 'kinghunt', 'speedy', 'brawler', 'illness', 'gambit'], '아돌프 안데르센': ['sac', 'kinghunt', 'pstorm', 'revenge', 'classic', 'gambit'], '요하네스 주커토르트': ['sac', 'bishops', 'fade', 'illness'],
+  '미하일 치고린': ['kinghunt', 'pstorm', 'crisis', 'brawler', 'fragile', 'rebel', 'gambit'], '지그베르트 타라시': ['crisis', 'bishops', 'classic'], '해리 필즈버리': ['kinghunt', 'revenge', 'illness'], '카를 슐레히터': ['wall', 'bishops', 'classic'],
+  '아키바 루빈스타인': ['bishops', 'noqueen', 'illness', 'classic'], '프랭크 마셜': ['sac', 'kinghunt', 'bully', 'gambit'], '아론 님조비치': ['wall', 'crisis', 'fighter', 'rebel', 'chameleon'], '리하르트 레티': ['spurt', 'rebel'],
+  '게자 마로치': ['wall', 'fighter', 'noqueen', 'spurt'], '파울 케레스': ['gambit'], '다비드 브론슈테인': ['sac', 'speedy', 'revenge', 'rebel', 'gambit', 'chameleon'], '새뮤얼 레셰프스키': ['scramble', 'bishops', 'classic'], '루벤 파인': ['classic'],
+  '에핌 겔레르': ['kinghunt', 'classic', 'onewell'], '이사크 볼레슬랍스키': ['wall', 'bishops', 'underdog', 'classic', 'onewell', 'blackjack'], '미겔 나이도르프': ['speedy', 'bishops', 'brawler'],
+  '빅토르 코르치노이': ['greedy', 'fighter', 'scramble', 'menhera', 'rebel'], '벤트 라르센': ['pstorm', 'crisis', 'slow', 'brawler', 'bully', 'rebel', 'chameleon'], '라요시 포르티시': ['wall', 'deliberate', 'classic'],
+  '얀 팀만': ['kinghunt', 'noqueen', 'brawler', 'chameleon'], '레프 폴루가옙스키': ['bishops', 'classic'], '바실 이반추크': ['scramble', 'speedy', 'menhera', 'chameleon'], '보리스 겔판드': ['spurt', 'classic'], '페테르 레코': ['wall', 'classic', 'onewell'],
+  '가타 캄스키': ['fighter', 'underdog', 'london'], '피터 스비들러': ['bishops', 'noqueen', 'classic', 'blackjack'], '마이클 애덤스': ['crisis', 'onewell'],
+  '알렉세이 시로프': ['sac', 'kinghunt', 'pstorm', 'greedy', 'slow', 'brawler', 'classic', 'onewell'], '알렉산드르 모로제비치': ['pstorm', 'crisis', 'speedy', 'brawler', 'menhera', 'rebel'],
+  '나이절 쇼트': ['pstorm', 'crisis', 'deliberate', 'spurt', 'gambit'], '세르게이 카랴킨': ['wall', 'slow', 'fighter', 'speedy', 'noqueen', 'bigstage', 'classic', 'onewell'],
   // 여자 세계 챔피언
-  '유디트 폴가르': ['sac', 'kinghunt'], '허우이판': ['classic'], '코네루 험피': ['classic'], '쥐원쥔': ['wall'], '셰쥔': ['kinghunt'], '마이아 치부르다니제': ['brawler'], '노나 가프린다슈빌리': ['sac', 'revenge'], '베라 멘치크': ['wall'],
-  '수전 폴가르': ['classic'], '안토아네타 스테파노바': ['rebel', 'speedy'], '알렉산드라 코스테니우크': ['fighter'], '안나 무지추크': ['speedy'], '알렉산드라 고랴치키나': ['wall'], '레이팅제': ['kinghunt'],
+  '유디트 폴가르': ['sac', 'kinghunt', 'pstorm', 'brawler', 'classic', 'onewell'], '허우이판': ['closer', 'classic'], '코네루 험피': ['bishops'], '쥐원쥔': ['wall', 'bishops', 'bigstage'],
+  '셰쥔': ['kinghunt', 'pstorm', 'slow', 'bishops', 'classic', 'onewell'], '마이아 치부르다니제': ['slow', 'brawler'], '노나 가프린다슈빌리': ['sac', 'crisis', 'bishops', 'revenge', 'rebel', 'onewell'], '베라 멘치크': ['wall', 'fighter'],
+  '수전 폴가르': ['rebel'], '안토아네타 스테파노바': ['greedy', 'speedy', 'brawler', 'bigstage', 'rebel', 'london'], '알렉산드라 코스테니우크': ['kinghunt', 'slow', 'fighter', 'speedy', 'brawler', 'bigstage', 'fragile'],
+  '안나 무지추크': ['kinghunt', 'speedy', 'rebel'], '알렉산드라 고랴치키나': ['wall'], '레이팅제': ['kinghunt'],
   // 현역(널리 알려진 기풍·종목 강점이 있는 선수)
-  '레본 아로니안': ['brawler'], '파비아노 카루아나': ['classic', 'deliberate'], '웨슬리 소': ['wall'], '샤흐리야르 맘마디야로프': ['sac', 'brawler'], '막심 바시에 라그라브': ['onewell'], '히카루 나카무라': ['speedy', 'fighter'],
-  '알렉산드르 그리슈크': ['scramble', 'speedy'], '알리레자 피로우자': ['brawler', 'speedy'], '아르준 에리가이시': ['brawler', 'chameleon'], '아니시 기리': ['wall', 'classic'], '이안 네폼니아치': ['speedy', 'menhera'], '테이무르 라자보프': ['wall'],
-  '라메시바부 프라그나난다': ['fighter'], '노디르베크 압두사토로프': ['speedy'], '비비사라 아사우바예바': ['speedy'], '디비야 데시무크': ['brawler'], '바이샬리 라메시바부': ['kinghunt'], '카테리나 라그노': ['speedy'],
-  '웨이이': ['kinghunt', 'sac'], '빈센트 카이머': ['deliberate', 'classic'], '얀크시슈토프 두다': ['brawler'], '레이니에르 도밍게스': ['classic'], '레꽝리엠': ['classic'], '니할 사린': ['speedy'], '리하르드 라포르트': ['rebel', 'brawler'],
-  '요르덴 반 포레스트': ['rebel'], '드미트리 안드레이킨': ['rebel', 'speedy'], '비딧 구지라티': ['classic'], '한스 니만': ['fighter'], '블라디미르 페도세예프': ['brawler', 'speedy'], '데이비드 하웰': ['scramble', 'noqueen'],
-  '펜탈라 하리크리슈나': ['noqueen'], '블라디슬라프 아르테미예프': ['speedy', 'noqueen'], '볼로다르 무르진': ['speedy'], '다닐 두보프': ['rebel', 'gambit'], '바두르 조바바': ['rebel', 'brawler'], '라도스와프 보이타셰크': ['classic'],
-  '호세 에두아르도 마르티네스': ['speedy'], '라우나크 사드와니': ['speedy'], '훌리오 그란다': ['rebel'], '에밀 수토프스키': ['sac', 'kinghunt'], '살렘 살레': ['sac'], '왕하오': ['wall', 'illness'],
-  '블라디미르 말라호프': ['bishops', 'bully'], '알렉산더 오니슈크': ['classic', 'bully'], '에티엔 바크로': ['bishops', 'bully'], '페테르 하이네 닐센': ['wall', 'revenge']
+  '레본 아로니안': ['sac', 'brawler'], '파비아노 카루아나': ['pstorm', 'deliberate', 'fade', 'classic'], '웨슬리 소': ['wall', 'noqueen', 'classic'], '샤흐리야르 맘마디야로프': ['sac', 'closer', 'noqueen', 'brawler', 'gambit', 'chameleon'],
+  '막심 바시에 라그라브': ['sac', 'slow', 'fighter', 'speedy', 'noqueen', 'classic', 'onewell'], '히카루 나카무라': ['slow', 'fighter', 'closer', 'scramble', 'speedy'], '알렉산드르 그리슈크': ['scramble', 'speedy', 'fade'],
+  '알리레자 피로우자': ['pstorm', 'speedy', 'brawler', 'menhera'], '아르준 에리가이시': ['brawler', 'london', 'chameleon'], '아니시 기리': ['wall', 'deliberate', 'classic', 'blackjack'],
+  '이안 네폼니아치': ['sac', 'crisis', 'slow', 'closer', 'speedy', 'menhera', 'fade'], '테이무르 라자보프': ['wall'], '라메시바부 프라그나난다': ['fighter', 'deliberate'], '노디르베크 압두사토로프': ['fighter', 'speedy', 'bigstage'], '비비사라 아사우바예바': ['speedy'],
+  '디비야 데시무크': ['brawler', 'bigstage'], '바이샬리 라메시바부': ['kinghunt'], '카테리나 라그노': ['kinghunt', 'greedy', 'speedy', 'onewell'], '웨이이': ['sac', 'kinghunt', 'bully'], '빈센트 카이머': ['deliberate'],
+  '얀크시슈토프 두다': ['slow', 'speedy', 'brawler', 'bigstage'], '레이니에르 도밍게스': ['revenge', 'classic', 'onewell'], '레꽝리엠': ['speedy', 'classic'], '니할 사린': ['speedy'], '리하르드 라포르트': ['kinghunt', 'pstorm', 'brawler', 'rebel', 'chameleon'],
+  '요르덴 반 포레스트': ['rebel'], '드미트리 안드레이킨': ['kinghunt', 'speedy', 'rebel', 'chameleon'], '비딧 구지라티': ['classic'], '한스 니만': ['fighter', 'closer', 'brawler'], '블라디미르 페도세예프': ['speedy', 'brawler', 'rebel', 'chameleon'],
+  '데이비드 하웰': ['scramble', 'noqueen'], '펜탈라 하리크리슈나': ['slow', 'deliberate', 'noqueen'], '블라디슬라프 아르테미예프': ['speedy', 'noqueen', 'rebel', 'chameleon'], '볼로다르 무르진': ['speedy', 'bigstage', 'rebel'],
+  '다닐 두보프': ['sac', 'speedy', 'brawler', 'rebel', 'gambit'], '바두르 조바바': ['sac', 'pstorm', 'crisis', 'slow', 'fighter', 'brawler', 'menhera', 'rebel'], '라도스와프 보이타셰크': ['wall', 'deliberate', 'bishops', 'underdog', 'classic'],
+  '호세 에두아르도 마르티네스': ['speedy'], '라우나크 사드와니': ['speedy'], '훌리오 그란다': ['bishops', 'brawler', 'rebel', 'chameleon'], '에밀 수토프스키': ['sac', 'kinghunt', 'greedy', 'closer', 'bully', 'onewell'], '살렘 살레': ['sac', 'bishops', 'brawler'],
+  '왕하오': ['wall', 'illness'], '블라디미르 말라호프': ['slow', 'bully', 'rebel'], '알렉산더 오니슈크': ['noqueen', 'bully', 'classic'], '에티엔 바크로': ['fighter', 'deliberate', 'bishops', 'noqueen', 'bully'], '페테르 하이네 닐센': ['wall', 'revenge'],
+  // 그 밖의 실존 선수(기보로 확인한 버릇)
+  '주천': ['crisis', 'bigstage'], '쉬위화': ['bigstage', 'onewell'], '안나 우셰니나': ['speedy', 'bishops', 'bigstage', 'rebel'], '마리야 무지추크': ['deliberate'], '탄중이': ['bigstage'], '자오쉐': ['brawler'], '주지너': ['rebel'],
+  '폴리나 슈발로바': ['classic'], '나나 자그니제': ['slow', 'rebel'], '드미트리 콜라르스': ['slow'], '다니엘 다르다': ['rebel'], '아민 타바타바에이': ['pstorm'], '위양이': ['crisis'], '노디르베크 야쿠보예프': ['chameleon'],
+  '파르함 막수들루': ['slow', 'bishops', 'brawler', 'chameleon'], '어원더 량': ['brawler'], '아이딘 술레이만리': ['rebel'], '안드레이 에시펜코': ['classic'], '파벨 엘랴노프': ['deliberate'], '아라빈드 치탐바람': ['deliberate'], '알렉세이 사라나': ['slow', 'classic'],
+  '새뮤얼 세비안': ['classic'], '제프리 시옹': ['slow', 'chameleon'], '프라나브': ['speedy'], '보그단 다니엘 데아크': ['wall'], '다비드 안톤 기하로': ['pstorm', 'crisis', 'brawler', 'rebel'], '마티아스 블뤼바움': ['onewell'], '니키타 비튜고프': ['deliberate'],
+  '하이크 마르티로시안': ['speedy'], '레이 롭슨': ['kinghunt', 'onewell'], '부샹즈': ['noqueen'], '이고르 코발렌코': ['brawler', 'rebel'], '그리고리 오파린': ['classic'], '샘 샹클랜드': ['crisis'], '무랄리 카르티케얀': ['kinghunt'], '아리안 타리': ['noqueen'],
+  '아비마뉴 미슈라': ['rebel'], '미하일 안티포프': ['slow', 'rebel'], '키릴 알렉세옌코': ['brawler'], '샨트 사르그시안': ['kinghunt'], '이반 사리치': ['classic', 'onewell'], '아람 하코비안': ['speedy'], '게오르크 마이어': ['wall'], '로크 판 벨리': ['greedy', 'bishops'],
+  '요한 세바스티안 크리스티안센': ['rebel'], '하이메 산토스 라타사': ['classic'], '쥘 무사르': ['slow'], '라우프 맘마도프': ['speedy'], '바셈 아민': ['slow'], '가웨인 존스': ['kinghunt'], '로베르트 호바니시안': ['kinghunt'], '푸야 이다니': ['wall'],
+  '다비드 나바라': ['kinghunt', 'slow', 'fighter'], '루샹레이': ['slow', 'rebel'], '막심 치가예프': ['brawler'], '응우옌 타이 다이 반': ['gambit'], '알렉산드르 프레드케': ['classic'], '에르네스토 이나르키예프': ['crisis', 'classic'], '엘타이 사파를리': ['wall'],
+  '요아니스 파파요아누': ['rebel'], '아비마뉴 푸라니크': ['brawler'], '안톤 코로보프': ['bishops'], '유리 크리보루치코': ['wall', 'closer', 'classic'], '로랑 프레시네': ['chameleon'], '리차오': ['kinghunt', 'spurt'], '이반 체파리노프': ['bishops', 'classic'],
+  '라스무스 스바네': ['gambit'], '루크 맥셰인': ['pstorm', 'crisis', 'fade'], '가브리엘 사르기시안': ['noqueen'], '올렉산드르 보르트니크': ['rebel'], '안드레이 볼로키틴': ['kinghunt', 'classic', 'onewell'], '바시프 두라르바일리': ['kinghunt'], '왕위에': ['wall', 'noqueen'],
+  '안테 브르키치': ['classic', 'onewell'], '알렉산드르 아레셴코': ['classic', 'onewell'], '알렉산더 돈첸코': ['rebel'], '벤저민 글레두라': ['classic'], '페렌츠 베르케시': ['noqueen'], '삼벨 테르사하키안': ['deliberate'],
+  '빅토르 볼로간': ['sac', 'pstorm', 'bishops', 'brawler', 'onewell'], '파비안 되틀링': ['onewell'], '닐스 그란델리우스': ['bishops'], '알렉산다르 인지치': ['pstorm', 'rebel'], '드라간 솔라크': ['onewell'], '세르게이 모브세시안': ['pstorm', 'wall', 'crisis', 'slow'],
+  '악셀 바흐만': ['closer', 'rebel', 'chameleon'], '아리크 브라운': ['bishops', 'brawler'], '알렉산드르 라흐마노프': ['bishops', 'rebel'], '막심 라가르드': ['pstorm', 'rebel'], '막심 로드슈테인': ['brawler'], '다비드 파라비안': ['kinghunt'],
+  '페르디난드 헬레르스': ['brawler', 'classic', 'onewell'], '이반 포포프': ['wall'], '막심 마틀라코프': ['greedy'], '리비우 디터 니시페아누': ['kinghunt', 'noqueen', 'underdog'], '미겔 이예스카스': ['fragile'], '쿠르트 한센': ['chameleon'],
+  '옙게니 나예르': ['pstorm', 'revenge'], '이반 살가도': ['kinghunt'], '에두아르도 이투리사가': ['brawler', 'rebel', 'chameleon'], '알렉산드르 시마노프': ['rebel'], '틴징야오': ['onewell'], '아메드 아들리': ['slow'], '마췬': ['wall'], '바딤 밀로프': ['onewell'],
+  '알렉산드르 랴잔체프': ['kinghunt', 'wall'], '니클라스 후셴베트': ['brawler', 'onewell'], '니야트 아바소프': ['slow']
 };
 // 기록이 적은 실존 선수는 데이터에 적힌 기풍에서 어울리는 특성 하나를 정한다(멘탈 특성은 기풍만으로는 알 수 없어 위 표에서만 붙인다)
 const STYLE_TRAITS = { xagg: ['sac', 'kinghunt', 'brawler'], sharp: ['brawler', 'kinghunt', 'blackjack'], agg: ['kinghunt', 'pstorm', 'brawler'], bal: ['classic', 'fighter', 'closer'], simple: ['noqueen', 'bishops'], solid: ['wall', 'classic', 'bishops'], xdef: ['wall', 'crisis'], wild: ['rebel', 'chameleon'] };
@@ -3918,7 +3949,7 @@ class Match {
     if (side === 0 && fl.includes('london') && Math.random() < (pl.me ? 0.3 : 0.75)) id = 'london';
     if (side === 0 && fl.includes('onewell') && !pl.me && pl.well && Math.random() < 0.75) id = pl.well;
     // 변화무쌍: 판마다 다른 오프닝을 고른다
-    if (fl.includes('chameleon')) { const L = levelOf(pl.rating || 1500), xs = REPS.filter(x => x.cat === key && x.lv <= L + 8); if (xs.length) id = pick(xs).id; }
+    if (fl.includes('chameleon') && id !== 'london') { const L = levelOf(pl.rating || 1500), xs = REPS.filter(x => x.cat === key && x.lv <= L + 8); if (xs.length) id = pick(xs).id; }
     return (this.repPick[side][key] = id);
   }
   bookMove(side) {
@@ -4536,7 +4567,7 @@ function newCareer({ name, pers, traits, stats, gender, nat, pot, alumni }) {
   st0.first = reps.find(id => repById(id).cat === 'w'); st0.vsE4 = reps.find(id => repById(id).cat === 'e4'); st0.vsD4 = reps.find(id => repById(id).cat === 'd4'); st0.vsC4 = 'rsic';
   if (traits.includes('london')) st0.first = 'london';
   W = {
-    v: 26, year: 1, week: 1, ended: false, endReason: null,
+    v: 27, year: 1, week: 1, ended: false, endReason: null,
     p: {
       pot: pot != null && isFinite(pot) ? r1(clamp(+pot, 0, 100)) : drawPot(), name, nat: NATIONS[nat] ? nat : 'KOR', gender: gender === 'F' ? 'F' : 'M', pers, traits, stats: applyTraitStats(stats, traits), ratings: { c: 1000, r: 1000, b: 1000 }, peak: { c: 1000, r: 1000, b: 1000 }, games: 0,
       age: START_AGE, money: 100 + T.reduce((a, t) => a + (t.money || 0), 0), debt: T.reduce((a, t) => a + (t.debt || 0), 0), hadDebt: false,
@@ -4578,10 +4609,13 @@ function legendStrat(x) {
     draw: o.draw || (style === 'xagg' ? 'refuse' : style === 'xdef' ? 'pref' : 'bal'), minor: o.minor || 'bal' });
 }
 // NPC 특성: 실존 선수는 알려진 성향대로(기록이 적으면 기풍에서), 가상 선수는 무작위라 판마다 달라진다
-const TR_CLASH = [['classic', 'rebel'], ['speedy', 'deliberate'], ['wall', 'kinghunt'], ['onewell', 'chameleon'], ['underdog', 'bully'], ['onewell', 'london'], ['chameleon', 'london']];
-function rollTraits() {
-  const n = Math.random(), k = n < 0.2 ? 0 : n < 0.65 ? 1 : 2, out = [];
-  for (const id of shuffle(TRAITS.map(t => t.id))) { if (out.length >= k) break; if (!TR_CLASH.some(c => c.includes(id) && c.some(y => y !== id && out.includes(y)))) out.push(id); }
+const TR_NEVER = [['classic', 'rebel'], ['speedy', 'deliberate'], ['onewell', 'chameleon'], ['underdog', 'bully'], ['spurt', 'fade']]; // 뜻이 정반대라 함께 가질 수 없다
+const TR_CLASH = [...TR_NEVER, ['wall', 'kinghunt'], ['onewell', 'london'], ['chameleon', 'london']]; // 무작위로 뽑을 때는 이 조합도 피한다
+// 가상 선수의 특성 수도 실존 선수처럼 0~6개로 흩어진다. have: 이미 가진 특성(더 뽑을 때)
+function rollTraits(have = []) {
+  let n = Math.random(), k = 0; for (const p of [0.08, 0.27, 0.25, 0.18, 0.12, 0.06]) { if (n < p) break; n -= p; k++; }
+  const out = have.slice();
+  for (const id of shuffle(TRAITS.map(t => t.id))) { if (out.length >= k) break; if (!out.includes(id) && !TR_CLASH.some(c => c.includes(id) && c.some(y => y !== id && out.includes(y)))) out.push(id); }
   return out;
 }
 function npcTraits(x) {
@@ -5912,6 +5946,7 @@ function migrate(w) {
     w.v = 25;
   }
   if (w.v < 26) { migrate26(w); w.v = 26; }
+  if (w.v < 27) { for (const x of [...(w.rank?.wd || []), ...(w.rank?.pp || []), ...(w.rank?.kr || [])]) if (x.trs) x.trs = rollTraits(x.trs); w.v = 27; } // 가상 선수도 특성을 여러 개 가질 수 있게
   return w;
 }
 // v0.47: 잠재력을 모두 같은 기준으로. 지금 실력과 점수는 그대로 두고, 앞으로 어디까지 클지(잠재력)와 나이에 따른 길만 새 기준으로 잇는다
@@ -7151,7 +7186,7 @@ V.title = () => {
     <div class="xs mute">대국은 사람처럼 두는 Maia-3와 Stockfish 19로 진행돼요. 첫 대국 때 엔진을 한 번 받아요.</div>
     ${devOn() ? `<div class="panel sm row sp" style="border-color:var(--warn)"><span>개발자 모드 켜짐 · 새 게임에서 잠재력을 정할 수 있어요</span><button class="btn ghost" style="flex:0 0 auto;min-height:36px" data-a="devOff">끄기</button></div>` : `<div class="row nw" style="gap:6px"><input id="devc" data-bind="devc" inputmode="numeric" maxlength="12" placeholder="개발자 코드" value="${esc(UI.tmp.devc || '')}" style="flex:1"><button class="btn ghost" style="flex:0 0 auto" data-a="devCode">확인</button></div>`}
   </div>
-  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.49</p></div>`;
+  <p class="xs mute" style="margin-top:22px">저장은 이 브라우저에만 남아요 · 시제품 v0.50</p></div>`;
 };
 const KCOL = { pref: 'var(--ok)', skill: 'var(--gold)', ment: '#ff9db0', open: '#8fb4ff', good: 'var(--ok)', double: 'var(--gold)', fun: '#c9a0ff' };
 V.license = () => `<div class="pad grid"><h2 class="t">라이선스</h2>
